@@ -10,6 +10,15 @@
   the installed plugin passed the five-request D022 lifecycle probe.
   [GitHub Release](https://github.com/CyanoOrg/dsh-norm-spec/releases/tag/v0.2.5)
 
+- Open items refreshed (2026-11-30). norm-spec stable `v0.1.0` shipped
+  2026-11-27 without `collect/v2` (that is its post-stable backlog,
+  norm-spec D020), so WS3 stays gated. Closed since the 2026-09-05
+  list: CI hygiene (`upload-artifact@v7` and the tag-triggered
+  candidates workflow are live on `main`) and SDK convergence
+  (0.2.3, D020). Still open: WS3, the D015 measurement review, the
+  upstream host watch, and the `dsh-e2e-p4.mjs` `allowBuilds`
+  self-heal noted above.
+
 - Stage: **0.2.4 shipped** (2026-11-25). Full arc: host-sync PR #31
   (D021) ff-merged as `84fcc13` after 11/11 checks; promotion PR #32
   ff-merged as `768384b` (eight-site bump + locks, CHANGELOG 0.2.4,
@@ -276,32 +285,36 @@
   to the tag. Carried items: intra-workspace bridge dependency raised to
   `0.2.0` (stale `0.1.0-alpha.1` caret surfaced by the promotion);
   `productCompat` intentionally stays `=0.1.0-rc.1` until WS3.
-- Known open items, in order. Items 3 and 4 are approved soak-window
+- Known open items, in order. Items 3 and 4 were approved soak-window
   parallel work (2026-09-05): norm-spec's stable-promotion soak window
   (opened with the pi-norm-spec `v0.1.0-beta.1` publication) gates
   upstream norm-spec changes only, not downstream integration.
-  1. WS3 migration trigger: norm-spec stable promotion ships
-     `collect/v2` (D022; semantics already mirror our projection) —
-     migrate the merge upstream, consume one `collect/v2` call, and
-     bump the `productCompat` pin deliberately (plan WS3).
+  Refreshed 2026-11-30: items 3 and 4 are closed; 1, 2, and 5 remain.
+  1. WS3 migration trigger: norm-spec ships `collect/v2` (norm-spec
+     D020; semantics already mirror our projection) — migrate the
+     merge upstream, consume one `collect/v2` call, and bump the
+     `productCompat` pin deliberately (plan WS3). Still gated: norm-spec
+     stable `v0.1.0` (2026-11-27) shipped without `collect/v2`, which
+     remains that repository's post-stable backlog.
   2. D015 measurement review: after a period of normal use, read the
      first-touch debug logs (read- vs write-first, declaresNorm,
      norm_collect usage) and decide whether the rejected
      deny-until-informed strict mode has a case (plan WS4; reopen
      conditions in the strategy resolution).
-  3. CI hygiene: replace `upload-artifact@v5` (forced to Node 24 by the
-     runner; deprecation warning in the release candidates run) and add
+  3. CI hygiene (closed; verified on `main` 2026-11-30): replace
+     `upload-artifact@v5` (forced to Node 24 by the runner; deprecation
+     warning in the release candidates run) and add
      `on.push.tags: ['v*']` + `workflow_dispatch` to
      `package-candidates.yml` — the 0.2.0 candidates run bound to the
      tag revision only because the ff merge made the main-push run
-     land on the release commit.
-  4. Host Adapter SDK convergence with pi-norm-spec. The pi E3/E4
-     precondition is met (pi-norm-spec `v0.1.0-beta.1` published
-     2026-09-05); extraction of the shared engine-side
-     merge/projection is approved to start during the soak window.
-  5. Upstream watch: DSH rc line drift (rc.7 exists; we stay pinned at
-     rc.6 per the peer-closure pin until a deliberate host bump);
-     revisit D-C if rc.7+ ships a pre-execute context seam.
+     land on the release commit. Both are live
+     (`upload-artifact@v7`, tag and dispatch triggers).
+  4. Host Adapter SDK convergence with pi-norm-spec (closed: shipped as
+     the family SDK `norm-adapter-engine` =0.1.0 in 0.2.3, D020).
+  5. Upstream watch: DSH host line drift (window 0.1.0-rc.6 through
+     0.2.2-rc.5 under D021; the rc.6 floor stays CI-verified until a
+     deliberate window change); revisit D-C if a newer host ships a
+     pre-execute context seam.
 - Hard constraints active: never write custom session event types (D003);
   no `PATH` fallback for the bridge (packaged resolution is live since
   D011; env override remains for development); enforcement subset empty
