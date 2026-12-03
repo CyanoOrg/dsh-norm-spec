@@ -1469,6 +1469,18 @@ mod tests {
             return Err("incompatible upstream identity unexpectedly passed".into());
         };
         assert_eq!(error.code(), "dsh-norm-spec/upstream/incompatible");
+
+        // D023: a handshake without batch collect or without the suite list is
+        // not the pinned identity either.
+        let pin = UpstreamPin::embedded()?;
+        let mut no_batch = pin.compatibility.clone();
+        no_batch
+            .machine_apis
+            .retain(|api| api != "norm-spec/collect/v2");
+        assert!(validate_compatibility(&no_batch, &pin).is_err());
+        let mut no_suites = pin.compatibility.clone();
+        no_suites.conformance_suites.clear();
+        assert!(validate_compatibility(&no_suites, &pin).is_err());
         Ok(())
     }
 
