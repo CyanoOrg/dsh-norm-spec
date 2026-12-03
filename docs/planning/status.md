@@ -3,28 +3,34 @@
 ## Resume here
 
 - WS3 implemented on branch `feat/ws3-collect-v2` (2026-12-03; D023 recorded
-  before implementation). `promptContextMulti` keeps its bridge contract and
-  result but issues one `norm collect` `collect/v2` call per step (`--batch`
-  for a single target), parsed through the SDK's strict mirror and projected
-  by `from_batch`; a bridge unit test locks the projection byte-identical to
-  the former `collect/v1` fan-out merge. The upstream pin moved to
-  `v0.2.0-rc.1` (`173bc75…`, four Pre-release archives verified against their
-  sidecars, handshake captured from the archive binary), `productCompat` to
-  `=0.2.0-rc.1`, and the SDK to `=0.2.0`; CI's payload download, the fake
-  bridge, the Skill's upstream links, and the protocol example follow the
-  pin. Branch gates so far: cargo fmt/clippy/test/doc (21 tests) and TS
-  typecheck + 40 tests. Next: restage the local runtime from the new pin,
-  staging smoke, the four real-host E2E suites, the rc.6 host-floor
-  re-verification, the independent review pass, then the PR; 0.3.0 ships
-  through a promotion PR (RELEASE-SOP).
-- Stage: **0.2.5 shipped** (2026-11-27). PR #34 fast-forwarded
-  `main` to reviewed D022 head `595cdbc`. PR #35 promoted the patch
-  at `005afa38` and the signed `v0.2.5` tag points to that commit.
-  All five public npm tarballs match the tag-build artifacts.
-  On DSH `0.2.2-rc.5`, P4 passed against the registry package and
-  the installed plugin passed the five-request D022 lifecycle probe.
-  [GitHub Release](https://github.com/CyanoOrg/dsh-norm-spec/releases/tag/v0.2.5)
-
+  before implementation; independent review PASS-with-findings, all findings
+  incorporated). `promptContextMulti` keeps its bridge contract and result
+  but issues one `norm collect` `collect/v2` call per step (`--batch` for a
+  single target), parsed through the SDK's strict mirror and projected by
+  `from_batch`; a bridge unit test locks the projection byte-identical to
+  the former `collect/v1` fan-out merge for targets distinct after upstream
+  normalization (repeats now collapse into one scope, norm-spec D020 —
+  TS never compared scope count to the request). The upstream pin moved to
+  `v0.2.0-rc.1` (`173bc75…`; the four Pre-release archives verified against
+  their sidecars; the handshake captured from the archive binary and equal to
+  the released `norm compatibility`), `productCompat` to `=0.2.0-rc.1`, and
+  the SDK to `=0.2.0`; CI's payload download, the fake bridge, the Skill's
+  upstream links, the protocol example, and `RuntimeIdentity` (now
+  advertising `collect/v2`) follow the pin. The README pair carries no pin or
+  fan-out mention and is unchanged. Branch gates: cargo fmt/clippy/test/doc
+  (21 tests, the pin and handshake assertions extended in place), TS
+  typecheck + 40 tests, `build-local-runtime.sh` restaged the
+  `0.2.0-rc.1` payload from the compiled pin and `upstream-verify` passed
+  (handshake with `conformanceSuites` through the SDK mirror, 82-case
+  conformance), a direct bridge probe (two scopes in request order with the
+  shared root marker; the single-target `--batch` path; the whole-request
+  `norm/path/not-found` failure), and all five real-host E2E suites PASS on
+  DSH `0.2.2-rc.5` (rescope, slot, stub, postedit, reminder-lifecycle; the
+  /tmp scaffold was rebuilt: `@deepseek-ai/dsh@0.2.2-rc.5`, the
+  `~/dsh-dev/plugin` bundle rebuilt with `build-plugin-lib.sh` and linked
+  into the headless profile bundles). The rc.6 host-floor pack re-verified
+  locally (typecheck, 40/40) and the dev line restored. Next: the PR; 0.3.0
+  ships through a promotion PR (RELEASE-SOP).
 - Open items refreshed (2026-11-30). norm-spec stable `v0.1.0` shipped
   2026-11-27 without `collect/v2` (that is its post-stable backlog,
   norm-spec D020), so WS3 stays gated. Closed since the 2026-09-05
@@ -299,7 +305,8 @@
   the system prompt, zero modifications). GitHub Release notes attached
   to the tag. Carried items: intra-workspace bridge dependency raised to
   `0.2.0` (stale `0.1.0-alpha.1` caret surfaced by the promotion);
-  `productCompat` intentionally stays `=0.1.0-rc.1` until WS3.
+  `productCompat` intentionally stays `=0.1.0-rc.1` until WS3 (moved by
+  D023; see open item 1).
 - Known open items, in order. Items 3 and 4 were approved soak-window
   parallel work (2026-09-05): norm-spec's stable-promotion soak window
   (opened with the pi-norm-spec `v0.1.0-beta.1` publication) gates

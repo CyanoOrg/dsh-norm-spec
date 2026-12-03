@@ -775,8 +775,11 @@ through the family SDK's strict `NormCollectV2Response` mirror and projected by
 `from_collections` leave the bridge; the `collect` method and single-target
 `promptContext` stay on `collect/v1`. The adapter's 4-target working set (D016)
 stays under the protocol cap of 8. The projection is byte-identical by the
-SDK's equivalence gate (norm-adapter-sdk D002), so TypeScript rendering,
-single-slot replacement, digest mechanics, and the layout index are untouched.
+SDK's equivalence gate (norm-adapter-sdk D002) for targets that are distinct
+after upstream normalization; targets that normalize to the same directory
+now collapse into one scope (norm-spec D020), where the fan-out had echoed
+them as repeated scopes. TypeScript rendering, single-slot replacement, digest
+mechanics, and the layout index are untouched.
 
 The upstream pin moves deliberately from `v0.1.0-rc.1` to `v0.2.0-rc.1`
 (norm-spec tag `v0.2.0-rc.1` at `173bc7506fe3564d4639e1c03cfc6e83eaf5936e`,

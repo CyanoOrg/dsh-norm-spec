@@ -80,8 +80,9 @@ collect, promptContext, validate, cancel, shutdown) with the
 context is one upstream process call per step (D023): `promptContextMulti`
 runs `norm collect --target … --target …` under `norm-spec/collect/v2` and
 projects the response through the SDK's `from_batch`, byte-identical to the
-former per-target `collect/v1` fan-out; the single-target `collect` and
-`promptContext` methods stay on `collect/v1`.
+former per-target `collect/v1` fan-out for targets distinct after upstream
+normalization (repeats collapse into one scope, norm-spec D020); the
+single-target `collect` and `promptContext` methods stay on `collect/v1`.
 
 The bridge is forked from pi-norm-spec's `pi-norm-bridge`/`pi-norm-engine`
 with mechanical namespace renaming (pi-norm-spec → dsh-norm-spec, prompt
