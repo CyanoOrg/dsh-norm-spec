@@ -56,12 +56,15 @@ pub const BRIDGE_API_VERSION: &str = "dsh-norm-spec/bridge/v1";
 pub struct RuntimeIdentity {
     /// Bridge protocol implemented by this runtime.
     pub bridge_api_version: &'static str,
-    /// Exact norm-spec product version pinned for the first adapter payload.
+    /// Exact norm-spec product version selected by the upstream pin.
     pub expected_norm_product_version: &'static str,
     /// Canonical norm-spec compatibility protocol required by this runtime.
     pub expected_norm_compatibility_api: &'static str,
-    /// Canonical norm-spec collect protocol required by this runtime.
+    /// Canonical single-target norm-spec collect protocol required by this runtime.
     pub expected_norm_collect_api: &'static str,
+    /// Canonical batch norm-spec collect protocol required for multi-target
+    /// context (D023).
+    pub expected_norm_collect_v2_api: &'static str,
     /// Canonical norm-spec validate protocol required by this runtime.
     pub expected_norm_validate_api: &'static str,
     /// Ephemeral prompt-context protocol produced by this runtime.
@@ -78,6 +81,7 @@ pub const fn runtime_identity() -> RuntimeIdentity {
         expected_norm_product_version: NORM_PRODUCT_VERSION,
         expected_norm_compatibility_api: NORM_COMPATIBILITY_API,
         expected_norm_collect_api: NORM_COLLECT_API,
+        expected_norm_collect_v2_api: NORM_COLLECT_V2_API,
         expected_norm_validate_api: NORM_VALIDATE_API,
         prompt_context_api_version: PROMPT_CONTEXT_API_VERSION,
         package_version: env!("CARGO_PKG_VERSION"),
@@ -87,8 +91,9 @@ pub const fn runtime_identity() -> RuntimeIdentity {
 #[cfg(test)]
 mod tests {
     use super::{
-        BRIDGE_API_VERSION, NORM_COLLECT_API, NORM_COMPATIBILITY_API, NORM_PRODUCT_VERSION,
-        NORM_VALIDATE_API, PROMPT_CONTEXT_API_VERSION, UpstreamPin, runtime_identity,
+        BRIDGE_API_VERSION, NORM_COLLECT_API, NORM_COLLECT_V2_API, NORM_COMPATIBILITY_API,
+        NORM_PRODUCT_VERSION, NORM_VALIDATE_API, PROMPT_CONTEXT_API_VERSION, UpstreamPin,
+        runtime_identity,
     };
 
     #[test]
@@ -101,6 +106,7 @@ mod tests {
             NORM_COMPATIBILITY_API
         );
         assert_eq!(identity.expected_norm_collect_api, NORM_COLLECT_API);
+        assert_eq!(identity.expected_norm_collect_v2_api, NORM_COLLECT_V2_API);
         assert_eq!(identity.expected_norm_validate_api, NORM_VALIDATE_API);
         assert_eq!(
             identity.prompt_context_api_version,
@@ -130,6 +136,20 @@ mod tests {
                 .iter()
                 .any(|api| api == NORM_VALIDATE_API)
         );
+        // D023: the bridge's handshake and batch collect depend on both.
+        assert!(
+            pin.compatibility
+                .machine_apis
+                .iter()
+                .any(|api| api == NORM_COLLECT_V2_API),
+            "the pinned handshake must offer collect/v2"
+        );
+        assert_eq!(
+            pin.compatibility.conformance_suites.first(),
+            Some(&pin.compatibility.conformance),
+            "the primary suite entry repeats the conformance object"
+        );
+        assert_eq!(pin.compatibility.conformance_suites.len(), 2);
         assert_eq!(pin.assets.len(), 4);
     }
 }

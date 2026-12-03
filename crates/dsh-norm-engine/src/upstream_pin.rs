@@ -1,4 +1,4 @@
-//! Compile-time pin for the first supported norm-spec payload.
+//! Compile-time pin for the selected norm-spec payload (D023).
 
 use serde::{Deserialize, Serialize};
 

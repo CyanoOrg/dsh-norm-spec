@@ -660,8 +660,8 @@ impl UpstreamRuntime {
             .map_err(|error| UpstreamError::external(error.code(), error.message()).into())
     }
 
-    /// Serial multi-target fan-out over `collect` v1, merged by the engine
-    /// (D016). One cancellation token spans every spawn.
+    /// One upstream `collect/v2` batch for the validated target set (D023).
+    /// One cancellation token spans the single spawn.
     pub(crate) fn prompt_context_multi_initialized(
         &self,
         project_root: &Path,
