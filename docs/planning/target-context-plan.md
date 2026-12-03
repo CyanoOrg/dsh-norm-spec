@@ -243,6 +243,11 @@ migrate the WS2 merge upstream, consume it as one process call per step, and
 bump the `productCompat` pin deliberately. Until then WS2 stands on its own
 without upstream changes.
 
+Closed 2026-12-03 (D023): norm-spec published `collect/v2` as `0.2.0-rc.1`
+and the family SDK `0.2.0`; `promptContextMulti` now issues one upstream
+`collect/v2` call per step through `from_batch`, and the pin moved to
+`v0.2.0-rc.1`.
+
 ## Sequencing
 
 WS1 → WS1.5 → WS5 (+ WS4 records and Skill text) → WS2 → WS3 adoption.

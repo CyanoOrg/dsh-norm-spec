@@ -29,7 +29,9 @@ governance; DSH host compat window `0.1.0-rc.6` through `0.2.2-rc.5`
 (D017, ceiling amended by D021), with the rc.6 floor kept
 CI-verified via the `host-floor` job.
 The engine-side merge/projection is owned by the family SDK
-`norm-adapter-engine` (`=0.1.0`, D020).
+`norm-adapter-engine` (`=0.2.0`, D020; bumped by D023). Multi-target
+context is one upstream `collect/v2` process call per step against the
+pinned norm-spec `v0.2.0-rc.1` payload (`productCompat` `=0.2.0-rc.1`, D023).
 
 Read first:
 

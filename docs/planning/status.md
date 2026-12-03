@@ -2,6 +2,21 @@
 
 ## Resume here
 
+- WS3 implemented on branch `feat/ws3-collect-v2` (2026-12-03; D023 recorded
+  before implementation). `promptContextMulti` keeps its bridge contract and
+  result but issues one `norm collect` `collect/v2` call per step (`--batch`
+  for a single target), parsed through the SDK's strict mirror and projected
+  by `from_batch`; a bridge unit test locks the projection byte-identical to
+  the former `collect/v1` fan-out merge. The upstream pin moved to
+  `v0.2.0-rc.1` (`173bc75…`, four Pre-release archives verified against their
+  sidecars, handshake captured from the archive binary), `productCompat` to
+  `=0.2.0-rc.1`, and the SDK to `=0.2.0`; CI's payload download, the fake
+  bridge, the Skill's upstream links, and the protocol example follow the
+  pin. Branch gates so far: cargo fmt/clippy/test/doc (21 tests) and TS
+  typecheck + 40 tests. Next: restage the local runtime from the new pin,
+  staging smoke, the four real-host E2E suites, the rc.6 host-floor
+  re-verification, the independent review pass, then the PR; 0.3.0 ships
+  through a promotion PR (RELEASE-SOP).
 - Stage: **0.2.5 shipped** (2026-11-27). PR #34 fast-forwarded
   `main` to reviewed D022 head `595cdbc`. PR #35 promoted the patch
   at `005afa38` and the signed `v0.2.5` tag points to that commit.
@@ -290,12 +305,10 @@
   (opened with the pi-norm-spec `v0.1.0-beta.1` publication) gates
   upstream norm-spec changes only, not downstream integration.
   Refreshed 2026-11-30: items 3 and 4 are closed; 1, 2, and 5 remain.
-  1. WS3 migration trigger: norm-spec ships `collect/v2` (norm-spec
-     D020; semantics already mirror our projection) — migrate the
-     merge upstream, consume one `collect/v2` call, and bump the
-     `productCompat` pin deliberately (plan WS3). Still gated: norm-spec
-     stable `v0.1.0` (2026-11-27) shipped without `collect/v2`, which
-     remains that repository's post-stable backlog.
+  1. WS3 migration trigger (closed 2026-12-03, D023): norm-spec shipped
+     `collect/v2` as `0.2.0-rc.1`; the merge moved upstream, one `collect/v2`
+     call is consumed per step, and the `productCompat` pin moved to
+     `=0.2.0-rc.1` (plan WS3).
   2. D015 measurement review: after a period of normal use, read the
      first-touch debug logs (read- vs write-first, declaresNorm,
      norm_collect usage) and decide whether the rejected

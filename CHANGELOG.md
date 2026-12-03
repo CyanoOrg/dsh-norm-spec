@@ -3,6 +3,21 @@
 All notable changes are documented here under `[Unreleased]` until release
 preparation.
 
+## [Unreleased]
+
+### Changed
+
+- Multi-target convention context is one upstream process call per step
+  (D023): `promptContextMulti` runs `norm collect` under
+  `norm-spec/collect/v2` and projects the batch through the family SDK's
+  `from_batch`; the rendered reminder is byte-identical to the former
+  per-target fan-out, and single-target paths stay on `collect/v1`.
+- The sealed upstream payload moves to norm-spec `v0.2.0-rc.1`
+  (`productCompat` `=0.2.0-rc.1`) and the family SDK to `norm-adapter-engine`
+  `=0.2.0` (D020's deliberate-bump rule: the `0.1.0` compatibility mirror
+  rejected the `conformanceSuites` handshake field). The archive inventory is
+  unchanged, so sealing and the contract lock are unchanged.
+
 ## [0.2.5] - 2026-11-27
 
 ### Fixed

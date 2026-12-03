@@ -72,9 +72,9 @@ authoring path. Do not substitute an arbitrary executable found on
 Consult the exact upstream release documentation rather than reproducing
 its schema or profile rules here:
 
-- [Format specification](https://github.com/CyanoOrg/norm-spec/blob/v0.1.0-rc.1/docs/SPEC.md)
-- [Profile guide](https://github.com/CyanoOrg/norm-spec/blob/v0.1.0-rc.1/docs/PROFILE-GUIDE.md)
-- [Installation and upgrade](https://github.com/CyanoOrg/norm-spec/blob/v0.1.0-rc.1/docs/INSTALLATION.md)
+- [Format specification](https://github.com/CyanoOrg/norm-spec/blob/v0.2.0-rc.1/docs/SPEC.md)
+- [Profile guide](https://github.com/CyanoOrg/norm-spec/blob/v0.2.0-rc.1/docs/PROFILE-GUIDE.md)
+- [Installation and upgrade](https://github.com/CyanoOrg/norm-spec/blob/v0.2.0-rc.1/docs/INSTALLATION.md)
 
 For diagnosis:
 

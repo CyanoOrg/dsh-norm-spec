@@ -12,14 +12,16 @@ pub const RELEASE_ARTIFACT_API: &str = "norm-spec/release-artifact/v1";
 pub const UPSTREAM_CHECKSUM_FILE: &str = "archive.sha256";
 /// Expected upstream product name.
 pub const NORM_PRODUCT_NAME: &str = "norm-spec";
-/// Exact upstream product version selected for Gate B.
-pub const NORM_PRODUCT_VERSION: &str = "0.1.0-rc.1";
+/// Exact upstream product version selected by D023.
+pub const NORM_PRODUCT_VERSION: &str = "0.2.0-rc.1";
 /// Supported `.norm` format identifier.
 pub const NORM_FORMAT: &str = "norm-spec/a1";
 /// Required compatibility protocol.
 pub const NORM_COMPATIBILITY_API: &str = "norm-spec/compatibility/v1";
-/// Required collect protocol.
+/// Required single-target collect protocol.
 pub const NORM_COLLECT_API: &str = "norm-spec/collect/v1";
+/// Required batch (multi-target) collect protocol (D023).
+pub const NORM_COLLECT_V2_API: &str = "norm-spec/collect/v2";
 /// Required validate protocol.
 pub const NORM_VALIDATE_API: &str = "norm-spec/validate/v1";
 /// Required scan protocol.
@@ -31,7 +33,7 @@ pub const NORM_CONTRACT_BUNDLE_API: &str = "norm-spec/contract-bundle/v1";
 /// Required conformance-report protocol.
 pub const NORM_CONFORMANCE_API: &str = "norm-spec/conformance/v1";
 
-const EMBEDDED_PIN: &str = include_str!("../assets/norm-spec-v0.1.0-rc.1.json");
+const EMBEDDED_PIN: &str = include_str!("../assets/norm-spec-v0.2.0-rc.1.json");
 
 /// One exact native archive selected from the upstream release.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]

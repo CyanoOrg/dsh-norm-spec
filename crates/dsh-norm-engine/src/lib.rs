@@ -25,10 +25,11 @@ pub use multi_prompt_context::{
 };
 
 pub use norm_protocol::{
-    NormCollectResponse, NormCollectedConvention, NormCompatibility, NormConformanceCandidate,
-    NormConformanceFailure, NormConformanceIdentity, NormConformanceIssue, NormConformanceReport,
-    NormConformanceSuite, NormConformanceSummary, NormDiagnostic, NormErrorDetail,
-    NormErrorResponse, NormProductIdentity, NormRustApiIdentity, NormScanCoverage, NormScanNaming,
+    NormCollectResponse, NormCollectV2Response, NormCollectedConvention, NormCollectedEntry,
+    NormCollectedScope, NormCompatibility, NormConformanceCandidate, NormConformanceFailure,
+    NormConformanceIdentity, NormConformanceIssue, NormConformanceReport, NormConformanceSuite,
+    NormConformanceSummary, NormDiagnostic, NormErrorDetail, NormErrorResponse,
+    NormProductIdentity, NormRustApiIdentity, NormScanCoverage, NormScanNaming,
     NormScanRecurringFilename, NormScanResponse, NormScanSymlink, NormScanSymlinkAction,
     NormScanSymlinkKind, NormScannedDirectory, NormValidateResponse, NormValidationResult,
     NormValidationStatus, NormValidationSummary,
@@ -38,10 +39,10 @@ pub use prompt_context::{
     PromptContextError,
 };
 pub use upstream_pin::{
-    NORM_COLLECT_API, NORM_COMPATIBILITY_API, NORM_CONFORMANCE_API, NORM_CONTRACT_BUNDLE_API,
-    NORM_ERROR_API, NORM_FORMAT, NORM_PRODUCT_NAME, NORM_PRODUCT_VERSION, NORM_SCAN_API,
-    NORM_VALIDATE_API, RELEASE_ARTIFACT_API, UPSTREAM_CHECKSUM_FILE, UPSTREAM_PIN_API,
-    UpstreamAssetPin, UpstreamPin, native_rust_target,
+    NORM_COLLECT_API, NORM_COLLECT_V2_API, NORM_COMPATIBILITY_API, NORM_CONFORMANCE_API,
+    NORM_CONTRACT_BUNDLE_API, NORM_ERROR_API, NORM_FORMAT, NORM_PRODUCT_NAME, NORM_PRODUCT_VERSION,
+    NORM_SCAN_API, NORM_VALIDATE_API, RELEASE_ARTIFACT_API, UPSTREAM_CHECKSUM_FILE,
+    UPSTREAM_PIN_API, UpstreamAssetPin, UpstreamPin, native_rust_target,
 };
 
 use serde::Serialize;

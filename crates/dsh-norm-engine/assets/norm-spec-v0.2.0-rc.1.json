@@ -1,0 +1,80 @@
+{
+  "apiVersion": "dsh-norm-spec/upstream-pin/v1",
+  "repository": "https://github.com/CyanoOrg/norm-spec",
+  "tag": "v0.2.0-rc.1",
+  "sourceRevision": "173bc7506fe3564d4639e1c03cfc6e83eaf5936e",
+  "compatibility": {
+    "apiVersion": "norm-spec/compatibility/v1",
+    "product": {
+      "name": "norm-spec",
+      "version": "0.2.0-rc.1"
+    },
+    "formats": [
+      "norm-spec/a1"
+    ],
+    "rustApi": {
+      "id": "norm-spec/rust-api/v1",
+      "package": "norm-spec",
+      "version": "0.2.0-rc.1"
+    },
+    "machineApis": [
+      "norm-spec/collect/v1",
+      "norm-spec/collect/v2",
+      "norm-spec/compatibility/v1",
+      "norm-spec/error/v1",
+      "norm-spec/init/v1",
+      "norm-spec/parse/v1",
+      "norm-spec/scan/v1",
+      "norm-spec/validate/v1"
+    ],
+    "conformance": {
+      "bundleApi": "norm-spec/contract-bundle/v1",
+      "reportApi": "norm-spec/conformance/v1",
+      "suite": "norm-spec/a1-cli/v1",
+      "caseCount": 82,
+      "contractDigest": "sha256:3d94441e9cde3ef9489618bdb8fbf37f6979331bea099acadf0136b65df7e2eb"
+    },
+    "conformanceSuites": [
+      {
+        "bundleApi": "norm-spec/contract-bundle/v1",
+        "reportApi": "norm-spec/conformance/v1",
+        "suite": "norm-spec/a1-cli/v1",
+        "caseCount": 82,
+        "contractDigest": "sha256:3d94441e9cde3ef9489618bdb8fbf37f6979331bea099acadf0136b65df7e2eb"
+      },
+      {
+        "bundleApi": "norm-spec/contract-bundle/v1",
+        "reportApi": "norm-spec/conformance/v1",
+        "suite": "norm-spec/collect-v2-cli/v1",
+        "caseCount": 24,
+        "contractDigest": "sha256:89df10e7008ab38c56c4348f72d9d1bfd771e925708d7809bb044a172f04e954"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "name": "norm-spec-0.2.0-rc.1-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "009f1ba4e614f59be059160219cb3e9fc2c6b7fdd91de8ce9e29b35d4edd5720",
+      "url": "https://github.com/CyanoOrg/norm-spec/releases/download/v0.2.0-rc.1/norm-spec-0.2.0-rc.1-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "target": "aarch64-apple-darwin",
+      "name": "norm-spec-0.2.0-rc.1-aarch64-apple-darwin.tar.gz",
+      "sha256": "b91569bdb3f78fa3012d493eee7bb7f9240f125f75d3116d5ad8508ce21399c3",
+      "url": "https://github.com/CyanoOrg/norm-spec/releases/download/v0.2.0-rc.1/norm-spec-0.2.0-rc.1-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "target": "x86_64-apple-darwin",
+      "name": "norm-spec-0.2.0-rc.1-x86_64-apple-darwin.tar.gz",
+      "sha256": "9597b65d8efcbcbec78ae48fe417f05061c29164ea1dcc74b0507165405b64f8",
+      "url": "https://github.com/CyanoOrg/norm-spec/releases/download/v0.2.0-rc.1/norm-spec-0.2.0-rc.1-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "name": "norm-spec-0.2.0-rc.1-x86_64-pc-windows-msvc.tar.gz",
+      "sha256": "b776563ca7e41018b9126cac4efabd379d3f0338df07b02d95d69d68dc9dc116",
+      "url": "https://github.com/CyanoOrg/norm-spec/releases/download/v0.2.0-rc.1/norm-spec-0.2.0-rc.1-x86_64-pc-windows-msvc.tar.gz"
+    }
+  ]
+}

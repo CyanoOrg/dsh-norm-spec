@@ -8,11 +8,12 @@ use std::{
 };
 
 use dsh_norm_engine::{
-    DSH_IDENTITY, LayoutIndex, MultiPromptContext, NORM_COLLECT_API, NORM_CONFORMANCE_API,
-    NORM_CONTRACT_BUNDLE_API, NORM_ERROR_API, NORM_SCAN_API, NORM_VALIDATE_API,
-    NormCollectResponse, NormCompatibility, NormConformanceReport, NormErrorResponse,
-    NormScanResponse, NormValidateResponse, RELEASE_ARTIFACT_API, UPSTREAM_CHECKSUM_FILE,
-    UPSTREAM_PIN_API, UpstreamAssetPin, UpstreamPin, native_rust_target,
+    DSH_IDENTITY, LayoutIndex, MultiPromptContext, MultiPromptContextError, NORM_COLLECT_API,
+    NORM_COLLECT_V2_API, NORM_CONFORMANCE_API, NORM_CONTRACT_BUNDLE_API, NORM_ERROR_API,
+    NORM_SCAN_API, NORM_VALIDATE_API, NormCollectResponse, NormCollectV2Response,
+    NormCompatibility, NormConformanceReport, NormErrorResponse, NormScanResponse,
+    NormValidateResponse, RELEASE_ARTIFACT_API, UPSTREAM_CHECKSUM_FILE, UPSTREAM_PIN_API,
+    UpstreamAssetPin, UpstreamPin, native_rust_target,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
@@ -555,6 +556,36 @@ impl UpstreamRuntime {
         Ok(response)
     }
 
+    /// Run one upstream `collect/v2` batch for a validated target set (D023):
+    /// a single process call whose scopes arrive in request order.
+    pub(crate) fn collect_batch_initialized(
+        &self,
+        project_root: &Path,
+        targets: &[String],
+        cancellation: &CancellationToken,
+    ) -> Result<NormCollectV2Response, UpstreamOperationError> {
+        let root = canonical_project_root(project_root)?;
+        let mut command = Command::new(self.payload.norm_executable());
+        command
+            .args(["collect", "--root", "."])
+            .args(batch_collect_arguments(targets))
+            .current_dir(&root);
+        let output = match run_cancellable(&mut command, "collect", cancellation)? {
+            ProcessOutcome::Completed(output) => output,
+            ProcessOutcome::Cancelled => return Err(UpstreamOperationError::Cancelled),
+        };
+        require_bounded_output(&output, "collect")?;
+        if !output.status.success() {
+            return Err(upstream_command_error("collect", &output).into());
+        }
+        require_empty_stderr(&output, "collect")?;
+        let response: NormCollectV2Response = parse_stdout(&output, "collect")?;
+        if response.api_version != NORM_COLLECT_V2_API {
+            return Err(protocol_mismatch("collect", &response.api_version).into());
+        }
+        Ok(response)
+    }
+
     pub(crate) fn validate_all_initialized(
         &self,
         project_root: &Path,
@@ -637,19 +668,8 @@ impl UpstreamRuntime {
         targets: &[String],
         cancellation: &CancellationToken,
     ) -> Result<MultiPromptContext, UpstreamOperationError> {
-        let mut collections = Vec::with_capacity(targets.len());
-        for target in targets {
-            collections.push(self.collect_initialized(
-                project_root,
-                Path::new(target),
-                cancellation,
-            )?);
-        }
-        let root_marker = collections
-            .first()
-            .map(|collection| collection.root.clone())
-            .unwrap_or_default();
-        MultiPromptContext::from_collections(&DSH_IDENTITY, root_marker, &collections)
+        let response = self.collect_batch_initialized(project_root, targets, cancellation)?;
+        project_batch(&response)
             .map_err(|error| UpstreamError::external(error.code(), error.message()).into())
     }
 
@@ -693,13 +713,14 @@ impl UpstreamRuntime {
         }
     }
 
-    /// Validate and run the multi-target fan-out (D016).
+    /// Validate and run the multi-target batch (D016 contract; one upstream
+    /// `collect/v2` call since D023).
     ///
     /// # Errors
     ///
     /// Returns a stable error for an incompatible runtime, invalid project
     /// root, invalid target set, upstream command failure, cancellation, or
-    /// projection failure.
+    /// projection failure. One upstream process call serves the whole set.
     pub fn prompt_context_multi(
         &self,
         project_root: impl AsRef<Path>,
@@ -724,6 +745,29 @@ impl UpstreamRuntime {
 
 /// Hard cap mirroring the adapter's bounded recency set (D016).
 pub(crate) const MAX_PROMPT_TARGETS: usize = 4;
+
+/// Upstream arguments that select `collect/v2` for a validated target set:
+/// `--target` repeated in request order, plus `--batch` when the set has one
+/// member (a lone `--target` would otherwise stay on `collect/v1`).
+pub(crate) fn batch_collect_arguments(targets: &[String]) -> Vec<String> {
+    let mut arguments = Vec::with_capacity(targets.len() * 2 + 1);
+    if targets.len() == 1 {
+        arguments.push("--batch".to_owned());
+    }
+    for target in targets {
+        arguments.push("--target".to_owned());
+        arguments.push(target.clone());
+    }
+    arguments
+}
+
+/// Project one batch collect response through the shared engine under the dsh
+/// identity; byte-identical to the former per-target merge (D023).
+fn project_batch(
+    response: &NormCollectV2Response,
+) -> Result<MultiPromptContext, MultiPromptContextError> {
+    MultiPromptContext::from_batch(&DSH_IDENTITY, response.root.clone(), response)
+}
 
 /// Strict target-set validation: non-empty, no empty strings, no duplicates,
 /// at most [`MAX_PROMPT_TARGETS`] entries.
@@ -1257,14 +1301,132 @@ fn is_sha256(value: &str) -> bool {
 mod tests {
     use std::{fs, io};
 
-    use dsh_norm_engine::{UpstreamPin, native_rust_target};
+    use dsh_norm_engine::{
+        DSH_IDENTITY, MultiPromptContext, NORM_COLLECT_V2_API, NormCollectResponse,
+        NormCollectV2Response, NormCollectedConvention, NormCollectedEntry, NormCollectedScope,
+        UpstreamPin, native_rust_target,
+    };
+    use serde_json::json;
     use tempfile::TempDir;
 
     use super::{
         CONTRACT_LOCK_FILE, ContractFile, ContractLock, MANIFEST_FILE, PAYLOAD_LOCK_FILE,
         ReleaseContract, ReleaseExecutables, ReleaseManifest, ReleaseProduct, ReleaseSkill,
-        ResolvedPayload, UPSTREAM_CHECKSUM_FILE, seal_payload, sha256_file, validate_compatibility,
+        ResolvedPayload, UPSTREAM_CHECKSUM_FILE, batch_collect_arguments, project_batch,
+        seal_payload, sha256_file, validate_compatibility,
     };
+
+    fn full(path: &str, body: &str) -> NormCollectedEntry {
+        NormCollectedEntry {
+            path: path.to_owned(),
+            digest: format!("sha256:{path}"),
+            frontmatter: Some(json!({"metadata": {"layer": "demo"}})),
+            body: Some(body.to_owned()),
+        }
+    }
+
+    fn reference(path: &str) -> NormCollectedEntry {
+        NormCollectedEntry {
+            path: path.to_owned(),
+            digest: format!("sha256:{path}"),
+            frontmatter: None,
+            body: None,
+        }
+    }
+
+    #[test]
+    fn batch_arguments_select_collect_v2_for_one_and_many_targets() {
+        let one = vec!["docs".to_owned()];
+        assert_eq!(
+            batch_collect_arguments(&one),
+            ["--batch", "--target", "docs"],
+            "a lone target needs --batch to leave collect/v1"
+        );
+        let many = vec!["src".to_owned(), "docs".to_owned()];
+        assert_eq!(
+            batch_collect_arguments(&many),
+            ["--target", "src", "--target", "docs"],
+            "request order is preserved"
+        );
+    }
+
+    #[test]
+    fn batch_projection_is_byte_identical_to_the_former_fan_out_merge() {
+        let convention = |path: &str, body: &str| NormCollectedConvention {
+            path: path.to_owned(),
+            frontmatter: json!({"metadata": {"layer": "demo"}}),
+            body: body.to_owned(),
+        };
+        let collection = |target: &str, norms: Vec<NormCollectedConvention>| NormCollectResponse {
+            api_version: "norm-spec/collect/v1".to_owned(),
+            root: ".".to_owned(),
+            target: target.to_owned(),
+            norms,
+        };
+        let former = vec![
+            collection(
+                "docs",
+                vec![
+                    convention("docs/.norm", "docs body"),
+                    convention(".norm", "root body"),
+                ],
+            ),
+            collection(
+                "crates",
+                vec![
+                    convention("crates/.norm", "crates body"),
+                    convention(".norm", "root body"),
+                ],
+            ),
+            collection(".", vec![convention(".norm", "root body")]),
+        ];
+        let scope = |target: &str, norms: Vec<NormCollectedEntry>| NormCollectedScope {
+            target: target.to_owned(),
+            norms,
+        };
+        let batch = NormCollectV2Response {
+            api_version: NORM_COLLECT_V2_API.to_owned(),
+            root: ".".to_owned(),
+            scopes: vec![
+                scope(
+                    "docs",
+                    vec![full("docs/.norm", "docs body"), full(".norm", "root body")],
+                ),
+                scope(
+                    "crates",
+                    vec![full("crates/.norm", "crates body"), reference(".norm")],
+                ),
+                scope(".", vec![reference(".norm")]),
+            ],
+        };
+        let merged = MultiPromptContext::from_collections(&DSH_IDENTITY, ".", &former)
+            .unwrap_or_else(|error| panic!("former merge should render: {error}"));
+        let projected = project_batch(&batch)
+            .unwrap_or_else(|error| panic!("batch projection should render: {error}"));
+        assert_eq!(projected, merged, "the migration must not change one byte");
+        assert!(
+            projected
+                .prompt
+                .as_deref()
+                .is_some_and(|prompt| prompt.contains("scope 1/3 target=docs:"))
+        );
+
+        let mut wrong = batch.clone();
+        wrong.api_version = "norm-spec/collect/v1".to_owned();
+        assert!(
+            project_batch(&wrong).is_err(),
+            "a non-v2 response must not project"
+        );
+        let dangling = NormCollectV2Response {
+            api_version: NORM_COLLECT_V2_API.to_owned(),
+            root: ".".to_owned(),
+            scopes: vec![scope("docs", vec![reference(".norm")])],
+        };
+        assert!(
+            project_batch(&dangling).is_err(),
+            "a reference without an earlier full entry must fail closed"
+        );
+    }
 
     #[test]
     fn sealed_payload_detects_post_seal_changes() -> Result<(), Box<dyn std::error::Error>> {

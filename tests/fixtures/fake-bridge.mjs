@@ -103,7 +103,7 @@ if (mode === "startup-failure") {
     apiVersion,
     type: "event",
     event: "ready",
-    payload: { tag: "v0.1.0-rc.1", target: "test-target" },
+    payload: { tag: "v0.2.0-rc.1", target: "test-target" },
     compatibility: { apiVersion: "norm-spec/compatibility/v1" },
   });
   if (process.env.FAKE_BRIDGE_PID_FILE) {

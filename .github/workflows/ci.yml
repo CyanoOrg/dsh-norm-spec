@@ -82,8 +82,8 @@ jobs:
           # Same pinned upstream release the bridge seals locally
           # (scripts/build-local-runtime.sh); checksum-verified download.
           set -euo pipefail
-          asset="norm-spec-0.1.0-rc.1-x86_64-unknown-linux-gnu.tar.gz"
-          base="https://github.com/CyanoOrg/norm-spec/releases/download/v0.1.0-rc.1"
+          asset="norm-spec-0.2.0-rc.1-x86_64-unknown-linux-gnu.tar.gz"
+          base="https://github.com/CyanoOrg/norm-spec/releases/download/v0.2.0-rc.1"
           curl -fsSL -o "$asset" "$base/$asset" -o "$asset.sha256" "$base/$asset.sha256"
           # Release .sha256 files list the bare asset name; verify then extract.
           shasum -a 256 --check --status "$asset.sha256"

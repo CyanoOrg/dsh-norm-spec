@@ -57,7 +57,7 @@ event makes the entire session log unloadable. dsh-norm-spec therefore:
 ## `dsh-norm-engine`
 
 Adapter-local shell over the family SDK `norm-adapter-engine` (exact pin
-`=0.1.0`, D020): this crate supplies the compile-time `DSH_IDENTITY` —
+`=0.2.0`, D020; bumped by D023): this crate supplies the compile-time `DSH_IDENTITY` —
 product namespace, machine API ids, and prompt markers — and re-exports
 the shared merge/projection surface under unchanged names. The shared
 engine consumes normalized, versioned norm-spec data and calculates
@@ -76,7 +76,12 @@ protocol errors, cancellation, and process-level diagnostics. It invokes
 the verified upstream `norm` CLI rather than linking norm-spec crates.
 Protocol shape mirrors `pi-norm-spec/bridge/v1` (methods: status,
 collect, promptContext, validate, cancel, shutdown) with the
-`dsh-norm-spec` error-code namespace; see docs/BRIDGE-PROTOCOL.md.
+`dsh-norm-spec` error-code namespace; see docs/BRIDGE-PROTOCOL.md. Multi-target
+context is one upstream process call per step (D023): `promptContextMulti`
+runs `norm collect --target … --target …` under `norm-spec/collect/v2` and
+projects the response through the SDK's `from_batch`, byte-identical to the
+former per-target `collect/v1` fan-out; the single-target `collect` and
+`promptContext` methods stay on `collect/v1`.
 
 The bridge is forked from pi-norm-spec's `pi-norm-bridge`/`pi-norm-engine`
 with mechanical namespace renaming (pi-norm-spec → dsh-norm-spec, prompt
@@ -89,7 +94,9 @@ divergence is recorded in docs/decisions.md.
 ## Upstream runtime
 
 The adapter consumes norm-spec through its CLI machine boundary (D005
-pattern). Compatibility discovery is mandatory before collect or validate
+pattern). The pinned payload is norm-spec `v0.2.0-rc.1` (D023); its archive
+inventory is unchanged from the first payload line, so sealing and the
+contract lock are unchanged. Compatibility discovery is mandatory before collect or validate
 output is trusted. Distribution bundles the sealed upstream payload with
 the bridge binary in one npm package (no platform matrix in the first
 local milestone; platform packages follow the pi-norm-spec D012 pattern
