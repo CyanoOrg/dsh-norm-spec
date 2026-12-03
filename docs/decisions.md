@@ -762,3 +762,58 @@ standard session event types, D016 bounded scope selection, and D021 host
 compatibility govern the change. The layout index follows D018 and keeps
 its own freshness rules. The current sealed collect/v1 payload and bridge
 contract continue to supply collection results.
+
+## D023 — Consume upstream batch collect (norm-spec `collect/v2`) and pin `0.2.0-rc.1`
+
+**Decision.** WS3 migrates the WS2 merge upstream. `promptContextMulti` keeps
+its bridge contract (`root`, `targets` 1–4, the
+`dsh-norm-spec/prompt-context-multi/v1` result) but its implementation becomes
+one upstream process call per step: `norm collect --root . --target A --target
+B …` (`--batch` added for a single target) under norm-spec `collect/v2`, parsed
+through the family SDK's strict `NormCollectV2Response` mirror and projected by
+`MultiPromptContext::from_batch`. The per-target `collect/v1` fan-out and
+`from_collections` leave the bridge; the `collect` method and single-target
+`promptContext` stay on `collect/v1`. The adapter's 4-target working set (D016)
+stays under the protocol cap of 8. The projection is byte-identical by the
+SDK's equivalence gate (norm-adapter-sdk D002), so TypeScript rendering,
+single-slot replacement, digest mechanics, and the layout index are untouched.
+
+The upstream pin moves deliberately from `v0.1.0-rc.1` to `v0.2.0-rc.1`
+(norm-spec tag `v0.2.0-rc.1` at `173bc7506fe3564d4639e1c03cfc6e83eaf5936e`,
+GitHub Pre-release, four native archives with their SHA-256, and the exact
+handshake including `norm-spec/collect/v2` and `conformanceSuites`).
+`productCompat` becomes `=0.2.0-rc.1`. The family SDK pin moves to
+`norm-adapter-engine = "=0.2.0"` under D020's deliberate-bump rule: the `0.1.0`
+compatibility mirror is `deny_unknown_fields` and rejects `conformanceSuites`,
+so the SDK bump is a hard precondition of the pin bump. The pinned release
+keeps the D016 archive inventory (A1 bundle only), so payload sealing and the
+contract lock are unaffected. The change ships as `0.3.0`: a deliberate
+compatibility-surface change is a minor version.
+
+**Context.** norm-spec landed `collect/v2` on 2026-11-30 (D020/D021),
+published `0.2.0-rc.1` on 2026-12-03, and the SDK shipped `0.2.0` the same day.
+WS2 (D016) mirrored the upstream batch semantics at the projection layer, so
+this migration is mechanical: one call site, one process call instead of N,
+cancellation spanning one process. norm-spec's stable `v0.2.0` promotion asks
+for at least one adapter to consume `0.2.0-rc.1` in a published pre-release;
+this repository's stable line makes it the natural soak leg.
+
+**Rationale.** One process call per step removes N−1 spawns and the serial
+fan-out and moves merge semantics to their single owner, norm-spec, as the
+repository rule requires. Keeping the bridge method shape and the projection
+bytes identical leaves the TypeScript adapter, its tests, the reminder
+lifecycle (D022), and the host window (D017/D021) untouched; the SDK's
+byte-equivalence gate, the bridge contract tests, and the real-host E2E suite
+are the verification rather than review trust. Pinning the RC rather than
+waiting for stable is exactly what the upstream promotion criteria ask of an
+adapter.
+
+**Amends.** D016's "serial collect fan-out over collect v1" implementation
+clause; its bridge method shape is unchanged. D003, D008, D017, D018, D021,
+and D022 are unchanged. D020's SDK pin moves from `=0.1.0` to `=0.2.0` by this
+decision.
+
+**Documentation.** `docs/BRIDGE-PROTOCOL.md` (method table),
+`docs/ARCHITECTURE.md` (process model), `AGENTS.md`, the README pair,
+`docs/planning/status.md`, the target-context plan's WS3 section, and the
+CHANGELOG `[Unreleased]` entry land in the same pull request.
