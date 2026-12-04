@@ -2,6 +2,17 @@
 
 ## Resume here
 
+- `0.3.0-rc.1` promotion in flight (2026-12-04, branch
+  `chore/promote-0.3.0-rc.1`). Payload: WS3 (D023, PR #38 ff-merged as
+  `68f045d`) — one upstream `collect/v2` call per step through the family
+  SDK `=0.2.0`, the pin at norm-spec `v0.2.0-rc.1`, `productCompat`
+  `=0.2.0-rc.1`. This promotion updates the eight version sites via
+  `promote-version.sh 0.2.5 0.3.0-rc.1`, both locks, the CHANGELOG heading,
+  and this record. `0.2.5` remains the published stable version during
+  release preparation; the RC publishes under the `beta` dist-tag per the
+  RELEASE-SOP. Next: gates + staging smoke, PR, then the SOP arc (signed
+  tag `v0.3.0-rc.1`, candidates, human `--tag beta` publish of all five
+  packages, P4, GitHub Pre-release, web-profile refresh).
 - WS3 implemented on branch `feat/ws3-collect-v2` (2026-12-03; D023 recorded
   before implementation; independent review PASS-with-findings, all findings
   incorporated). `promptContextMulti` keeps its bridge contract and result

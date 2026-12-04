@@ -85,6 +85,15 @@ follow-up approved in D008 — was implemented and verified on
 2026-08-15 and has shipped in every published version since
 `0.1.0-beta.1`; it is recorded under Alpha above, not scheduled here.
 
+## 0.3 — Upstream batch collect
+
+Release candidate `0.3.0-rc.1` (2026-12-04, in release preparation):
+multi-target context consumes one norm-spec `collect/v2` process call per
+step through the family SDK `=0.2.0`, byte-identical to the former fan-out
+for distinct normalized targets (D023); the upstream pin moves to norm-spec
+`v0.2.0-rc.1`. Stable `0.3.0` follows the RC soak; `0.2.5` remains the
+published stable line meanwhile.
+
 ## Beyond
 
 - Track upstream Discussion #1584 (session event registration surface);

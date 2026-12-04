@@ -5,6 +5,8 @@ preparation.
 
 ## [Unreleased]
 
+## [0.3.0-rc.1] - 2026-12-04
+
 ### Changed
 
 - Multi-target convention context is one upstream process call per step

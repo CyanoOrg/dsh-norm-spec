@@ -19,7 +19,8 @@ intentionally hybrid:
 
 ## Current state
 
-Version `0.2.5` is the published stable release. D022 retires old
+Version `0.2.5` is the published stable release; `0.3.0-rc.1` is the
+release candidate in preparation (WS3, D023). D022 retires old
 convention text when collection is empty or fails and restores the
 current reminder when its visible slot disappears. The family-SDK
 engine convergence shipped in 0.2.3 (D020).
