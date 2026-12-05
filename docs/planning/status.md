@@ -2,17 +2,30 @@
 
 ## Resume here
 
-- `0.3.0-rc.1` promotion in flight (2026-12-04, branch
-  `chore/promote-0.3.0-rc.1`). Payload: WS3 (D023, PR #38 ff-merged as
-  `68f045d`) — one upstream `collect/v2` call per step through the family
-  SDK `=0.2.0`, the pin at norm-spec `v0.2.0-rc.1`, `productCompat`
-  `=0.2.0-rc.1`. This promotion updates the eight version sites via
-  `promote-version.sh 0.2.5 0.3.0-rc.1`, both locks, the CHANGELOG heading,
-  and this record. `0.2.5` remains the published stable version during
-  release preparation; the RC publishes under the `beta` dist-tag per the
-  RELEASE-SOP. Next: gates + staging smoke, PR, then the SOP arc (signed
-  tag `v0.3.0-rc.1`, candidates, human `--tag beta` publish of all five
-  packages, P4, GitHub Pre-release, web-profile refresh).
+- Stage: **0.3.0-rc.1 shipped** (2026-12-05) under the `beta` dist-tag.
+  Full arc: WS3 PR #38 ff-merged `68f045d` (independent review
+  PASS-with-findings, incorporated); promotion PR #39 ff-merged `8fba326`;
+  signed `v0.3.0-rc.1` (GitHub-verified); tag-bound candidates run
+  [47342798513](https://github.com/CyanoOrg/dsh-norm-spec/actions/runs/47342798513)
+  verified by `check-candidate-set.mjs` (five packages at `8fba326`; root
+  `release.json` + scoped patch; platform `runtime.json` with the norm-spec
+  `0.2.0-rc.1` payload at `173bc75`); human `npm publish --tag beta` of all
+  five packages (four platforms first, root last) with the local `~/.npmrc`
+  token; registry bytes match the tag archives for all five (bytes, sha256
+  against `inventory.json`, sha512 against the registry integrity); `beta` →
+  `0.3.0-rc.1`, `latest` stays `0.2.5`; P4 PASS from a fresh isolated pnpm
+  profile (reminder injection, layout marker, own root description; zero
+  bridge or payload overrides); GitHub Pre-release marked prerelease.
+  `0.2.5` remains the stable line; stable `0.3.0` follows the RC soak. This
+  publication is the downstream pre-release norm-spec's stable `v0.2.0`
+  criterion asks for.
+  [GitHub Pre-release](https://github.com/CyanoOrg/dsh-norm-spec/releases/tag/v0.3.0-rc.1)
+- Ops: `scripts/dsh-e2e-scaffold.sh` rebuilds the `/tmp` real-host E2E
+  scaffold (host package, headless profile bundles with the rebuilt
+  `~/dsh-dev/plugin`, `pnpm-workspace.yaml` `allowBuilds` placeholders set
+  false, sample project with `ROOT-ONLY-MARKER`); /tmp is lost on reboot and
+  `dsh-e2e-postedit` overwrites the sample `.norm` that P4 asserts, so run
+  it before the suites and again before P4.
 - WS3 implemented on branch `feat/ws3-collect-v2` (2026-12-03; D023 recorded
   before implementation; independent review PASS-with-findings, all findings
   incorporated). `promptContextMulti` keeps its bridge contract and result
@@ -350,6 +363,18 @@
   no `PATH` fallback for the bridge (packaged resolution is live since
   D011; env override remains for development); enforcement subset empty
   (D006).
+
+## Verification snapshot (2026-12-05, 0.3.0-rc.1)
+
+| Gate | Result |
+|---|---|
+| WS3 and promotion | 11/11 checks and maintainer approval on each of [PR #38](https://github.com/CyanoOrg/dsh-norm-spec/pull/38) and [PR #39](https://github.com/CyanoOrg/dsh-norm-spec/pull/39); independent review PASS-with-findings, all incorporated. |
+| Rust / TypeScript | fmt, strict clippy, test (21), doc green; typecheck + 40 tests; rc.6 host-floor pack re-verified locally. |
+| Real-host E2E (dev) | rescope, slot, stub, postedit, reminder-lifecycle PASS on DSH `0.2.2-rc.5` against the staged `0.2.0-rc.1` payload. |
+| Signed tag and candidate artifacts | GitHub verified `v0.3.0-rc.1` at `8fba326`; tag run 47342798513; `check-candidate-set.mjs` → 5 packages @ 0.3.0-rc.1, revision `8fba326`. |
+| Public npm artifacts | All five `0.3.0-rc.1` packages resolve from the registry; downloaded bytes match the tag archives (sha256 vs `inventory.json`, sha512 vs registry integrity). `beta` → 0.3.0-rc.1; `latest` stays 0.2.5. |
+| P4 registry E2E | PASS on DSH `0.2.2-rc.5` in a fresh isolated pnpm profile with no bridge or payload overrides: reminder injection, layout marker, own root description. |
+| GitHub Release | [v0.3.0-rc.1](https://github.com/CyanoOrg/dsh-norm-spec/releases/tag/v0.3.0-rc.1) published as a Pre-release (`notes-file`). |
 
 ## Verification snapshot (2026-11-27, 0.2.5)
 

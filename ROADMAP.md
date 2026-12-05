@@ -87,7 +87,7 @@ follow-up approved in D008 — was implemented and verified on
 
 ## 0.3 — Upstream batch collect
 
-Release candidate `0.3.0-rc.1` (2026-12-04, in release preparation):
+Release candidate `0.3.0-rc.1` (published 2026-12-05 under the `beta` dist-tag):
 multi-target context consumes one norm-spec `collect/v2` process call per
 step through the family SDK `=0.2.0`, byte-identical to the former fan-out
 for distinct normalized targets (D023); the upstream pin moves to norm-spec
