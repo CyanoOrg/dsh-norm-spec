@@ -30,7 +30,8 @@ different host in [pi-norm-spec](https://github.com/CyanoOrg/pi-norm-spec)
 point.
 
 **Status: `0.2.5` stable, published to npm as
-[`@cyanoorg/dsh-norm-spec`](https://www.npmjs.com/package/@cyanoorg/dsh-norm-spec).
+[`@cyanoorg/dsh-norm-spec`](https://www.npmjs.com/package/@cyanoorg/dsh-norm-spec);
+`0.3.0-rc.1` is the current release candidate (`beta` dist-tag).
 DSH host window: `@deepseek-ai/dsh@0.1.0-rc.6` through `0.2.2-rc.5`
 (D017 as amended by D021; the rc.6 floor stays CI-verified).**
 

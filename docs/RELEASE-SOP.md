@@ -2,7 +2,9 @@
 
 Operational procedure for releasing the @cyanoorg dsh-norm-spec package
 set. Authority: human release managers (`bravetwo`) executing local
-signed `npm publish` with 2FA. CI builds and retains candidates only
+`npm publish` with the `~/.npmrc` registry token (`npm whoami` → `bravetwo`;
+OTP only if the account enforces 2FA on publish — the 2026-12-05 publication
+needed none). CI builds and retains candidates only
 and never holds npm credentials.
 
 ## Channels and dist-tags
@@ -60,16 +62,21 @@ intentionally left in place through beta.2 (2026-08-17).
 8. Download candidates from the green run and verify: sha256 against
    `inventory.json`, tarball contains `release.json` + `cordis.patch.yml`
    with the scoped loader-entry name.
-9. Publish (human, 2FA):
+9. Publish (human; `~/.npmrc` token, `--otp` only if prompted):
    - `cd <candidates-dir>` first — **relative tarball paths must carry
      the `./` prefix** (`npm publish ./candidate-…/xxx.tgz`), otherwise
      npm parses the slash-path as a package spec and tries GitHub.
    - Order: four platform packages first, root last.
    - Prerelease: append `--tag beta` to every publish. Stable: no tag
-     flag.
+     flag. `dist-tags.latest` must not move on a prerelease (0.3.0-rc.1:
+     `beta` → 0.3.0-rc.1, `latest` stayed 0.2.5).
    - npm may hang at "Publishing to …" waiting for an OTP that doesn't
      render; pass `--otp=<code>` explicitly if needed.
-10. Post-publish verification (P4): `node scripts/dsh-e2e-p4.mjs
+10. Post-publish verification (P4). Run `bash scripts/dsh-e2e-scaffold.sh`
+    first: /tmp is lost on reboot and `dsh-e2e-postedit` overwrites the
+    sample `.norm` whose `ROOT-ONLY-MARKER` P4 asserts (observed 2026-12-05:
+    injection and layout PASS, own-root FAIL until the scaffold was rebuilt).
+    Then `node scripts/dsh-e2e-p4.mjs
     <exact-version> --layout-probe`. The script assembles a fresh
     DSH_HOME profile manually (`dsh plugin add` requires live LLM
     credentials and fails in credential-less environments, observed
