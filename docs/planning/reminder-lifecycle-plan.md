@@ -174,3 +174,53 @@ temporary headless profile.
   change appeared in the collected rule block while the layout section
   retained its cached description. The Skill records this timing.
   [DSH Skill](../../skills/dsh-norm-spec/SKILL.md)
+
+## Working-scope handoff follow-up
+
+The 2026-12-09 probe installed published dsh-norm-spec `0.3.0-rc.1`
+in an isolated DSH `0.2.2-rc.5` headless profile with its packaged
+bridge and upstream `0.2.0-rc.1`. A loopback provider scripted two
+paths in one turn. Both read A, wrote A, then issued the first write
+in B. The prepared path called `norm_collect` for B first. Rule
+markers in the actual provider messages identified the automatic
+reminder and explicit tool results independently.
+
+| Request | Automatic reminder | Explicit tool history |
+| --- | --- | --- |
+| First direct B write | A and shared root. B first appears in the request after the write. | No B rule. |
+| First B write after explicit collection | A and shared root. | B and root in the collect result. Root appears twice across the request. |
+| After writing B | A and B with one shared root. | The prepared path retains the B collect result. |
+| After renaming the old A directory away and successfully reading B | Collection reports unavailable and removes all automatic rule bodies. | The previous B collect result still carries B and root. |
+
+This is consistent with D016's recency set and D022's managed slot.
+A completed operation supplies no scope-exit event. A tracked path
+can remain in the set after an external rename. The next `collect/v2`
+then fails the whole batch, including an existing target like B.
+Explicit collection and layout descriptions retain their own
+delivery paths.
+
+### Proposed acceptance
+
+- [ ] Define how the host declares actual work targets and their
+      completion. Keep recent accesses as discovery hints. Verify
+      in one turn that a completed A leaves the active context
+      before the first B write while shared ancestors remain.
+- [ ] Distinguish a vanished recent target from an unavailable
+      required target or invalid declaration. Check removal or
+      re-resolution of a confirmed stale hint, recollection of B,
+      and a visible failure when a required target cannot resolve.
+- [ ] Evaluate a write preparation seam that can deliver rules
+      before a new mutation is chosen. Capture the request that
+      issues the write and the target file state at that point.
+      Include same-batch read/write and an explicit fallback for
+      shell and custom tools.
+- [ ] When an integration claims whole-request retirement, check
+      explicit collect results as well as the managed reminder.
+      Verify layout freshness after supported edits, external
+      changes, and parallel mutations independently.
+- [ ] Preserve the D022 empty, failure, recovery, compaction, and
+      resume cases. Include non-root work on fresh-process resume.
+
+Record a decision before changing target selection or write
+admission. The existing first-touch guidance and D006 soft
+validation remain the current behavior.

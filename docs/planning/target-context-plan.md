@@ -9,10 +9,11 @@ per the repository update order.
 
 ## Reminder lifecycle follow-up
 
-The [2026-11-26 reminder lifecycle plan](reminder-lifecycle-plan.md) records
-the 0.2.4 provider-request probes and the proposed regression matrix for
-retiring or restoring the adapter-owned slot. It carries the patch scope
-and the pending lifecycle decision.
+The [reminder lifecycle plan](reminder-lifecycle-plan.md) records the
+0.2.4 probes, D022 acceptance, and the shipped fix in 0.2.5. The
+[working-scope handoff follow-up](reminder-lifecycle-plan.md#working-scope-handoff-follow-up)
+records the 0.3.0-rc.1 request evidence and proposed work on scope exit,
+stale targets, and first-write delivery.
 
 ## Findings
 
