@@ -20,6 +20,13 @@
   publication is the downstream pre-release norm-spec's stable `v0.2.0`
   criterion asks for.
   [GitHub Pre-release](https://github.com/CyanoOrg/dsh-norm-spec/releases/tag/v0.3.0-rc.1)
+- The 2026-12-09 handoff probe used the published `0.3.0-rc.1` on DSH
+  `0.2.2-rc.5`. Explicit collection delivered B's rules before its first
+  write. A remained active in the automatic reminder. Removing A later
+  retired the entire automatic reminder and reported collection failure,
+  while B's earlier explicit collection stayed in the request.
+  [Evidence and open work](reminder-lifecycle-plan.md#working-scope-handoff-follow-up)
+
 - Ops: `scripts/dsh-e2e-scaffold.sh` rebuilds the `/tmp` real-host E2E
   scaffold (host package, headless profile bundles with the rebuilt
   `~/dsh-dev/plugin`, `pnpm-workspace.yaml` `allowBuilds` placeholders set
