@@ -326,8 +326,10 @@ first, then the adapters' deliberate pin bumps.
       2026-12-24): `tools/pre-execute` deferral bound to the admitted
       contribution, reads never denied, D006 amended rather than bypassed.
       Not implemented; admission ships only if the maintainer decides it.
-      The fixture's `growth` arm already records the timing gap; a denial
-      fixture waits for the decision.
+      The fixture's `growth` arm already records the timing gap.
+- [ ] Denial fixture on the real host: a proposed first write to a fresh
+      target is denied once, the next request carries its rules, the
+      re-proposed write runs. Waits for the decision above.
 - [ ] Close the five [handoff acceptance](reminder-lifecycle-plan.md#proposed-acceptance)
       items with request-level evidence.
 - Gate G4: the five handoff items pass; a vanished discovered target no

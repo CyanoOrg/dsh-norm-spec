@@ -17,13 +17,18 @@ implementation, until the maintainer decides.
 
 ## Evidence already recorded
 
-- 2026-12-17, DSH `0.3.0-rc.3`, synthetic Cordis plugin: `tools/pre-execute`
-  can deny a proposed first write before the tool body runs and schedule the
-  target's context; after the next request carries the marker, the
-  re-proposed write succeeds and the file matches. On `0.2.2-rc.5` the
-  public `tools/pre-execute` waterfall exists with the same `PreToolDecision`
-  shape (`allow`/`deny`/`cancel`/`ask`); arguments are recorded and cannot be
-  rewritten.
+- The 2026-12-17 probe on DSH `0.3.0-rc.3` used a synthetic Cordis plugin:
+  `tools/pre-execute` can deny a proposed first write before the tool body
+  runs and schedule the target's context; after the next request carries the
+  marker, the re-proposed write succeeds and the file matches. It used
+  synthetic markers, so it establishes the host seam rather than rule
+  delivery by this adapter, and its raw traces were not retained; the
+  summary lives in the
+  [request-scoped plan](request-context-projection-plan.md). On `0.2.2-rc.5`
+  the public `tools/pre-execute` waterfall exists with the same
+  `PreToolDecision` shape (`allow`/`deny`/`cancel`/`ask`); a denial returns an
+  error result without running the tool body; arguments are recorded and
+  cannot be rewritten.
 - The fixture's `growth` arm: the request that decides the first `C` read
   carries no `C` rules; the closing request does. Reads are harmless; the
   same timing for a write is the gap.
@@ -40,9 +45,11 @@ implementation, until the maintainer decides.
 2. Denial text names the target and says its conventions were not in the
    request that proposed the write; the model re-proposes after the next
    step.
-3. One denial per target per step; a second proposal of the same target in
-   the same step is allowed through only if the contribution for it has
-   been admitted since (bind to the admitted snapshot's sections).
+3. Deny every proposal for that target until a request carrying its
+   contribution has been admitted (bind to the admitted snapshot's
+   sections). Within one step no new contribution can be admitted — D022's
+   timing delivers it at the next pre-step — so a same-step re-proposal is
+   denied again; the model re-proposes after the next request.
 4. Readiness is established from the admitted contribution, not from a
    `norm_collect` tool result alone (explicit results remain valid history).
 5. Keep D006's posture: this is preparation, not a hard policy; the model
@@ -54,8 +61,16 @@ implementation, until the maintainer decides.
 - Whether a first write to an unknown target should be deferred at all
   (one extra request per new target) versus leaving the D022 timing as the
   documented boundary.
-- Whether `apply_patch`-style tools and shell effects are out of scope
-  (they are: the adapter cannot see their destinations).
+- How this relates to D006's reopen prerequisites: a typed upstream
+  operation-policy declaration and a host-side guarantee about the model's
+  final input. A readiness denial reads no policy and promises nothing about
+  the final input; the maintainer decides whether that narrower posture is
+  allowed to amend D006 on its own or must wait for both prerequisites.
+- Whether `apply_patch`-style tools, shell effects and custom tools are out
+  of scope. They are: the adapter cannot see their destinations. For them the
+  fallback is the documented boundary — explicit `norm_collect` before the
+  write, or the model's own care — and the adapter records in the plugin
+  log that no preparation claim was made for that call.
 - Whether the admitted-contribution binding is enough, or a receipt bound
   to the exact tool input is required (the Codex adapter's D003 precedent).
 
