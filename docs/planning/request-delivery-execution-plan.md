@@ -30,8 +30,10 @@ in-place `surfaceOp.replace` of the owned slot whenever the rendered text
 differs. The supported host window is DSH `0.1.0-rc.6` through
 `0.2.2-rc.5` (D021); npm `latest` is `0.3.0-rc.4` and `next` is
 `0.3.0-rc.5`, both outside the peer range. The maintainer's web profile ran
-`0.2.4` (before D022) and the plugin was disabled there on 2026-12-23
-pending this plan.
+`0.2.4` (before D022); the plugin was disabled there on 2026-12-23 and the
+installed package was upgraded to `0.3.0-rc.1` (`8fba326`) the same day
+with the maintainer's approval. It stays disabled until WP3 ships, because
+the delivery code is unchanged in `0.3.0-rc.1`.
 
 ## Evidence from the local session store (2026-12-23)
 
@@ -171,8 +173,11 @@ first, then the adapters' deliberate pin bumps.
 
 ### WP1 — Baseline and measurement (1–2 days; depends on WP0)
 
-- [ ] Upgrade the maintainer's web profile to `0.3.0-rc.1` (carries D022;
+- [x] Upgrade the maintainer's web profile to `0.3.0-rc.1` (carries D022;
       delivery unchanged) and record the identity in the status document.
+      (Done 2026-12-23 with the maintainer's approval: exact pin
+      `0.3.0-rc.1` from `8fba326`, platform package `aarch64-apple-darwin`
+      `0.3.0-rc.1`; the plugin remains deselected in the profile patch.)
 - [ ] Recreate the 2026-12-17 fixtures as test-owned scripts
       (`scripts/dsh-e2e-prefix.mjs`): synthetic workspace with root,
       sibling and nested rules; isolated headless profile; recording
@@ -292,3 +297,5 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
 
 - 2026-12-23: local usage analysis recorded above; plugin disabled in the
   maintainer's web profile; plan drafted.
+- 2026-12-23: web profile upgraded from `0.2.4` to `0.3.0-rc.1` (`8fba326`)
+  with the maintainer's approval; still disabled.
