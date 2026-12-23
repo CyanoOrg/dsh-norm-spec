@@ -61,7 +61,9 @@
   `~/dsh-dev/plugin` bundle rebuilt with `build-plugin-lib.sh` and linked
   into the headless profile bundles). The rc.6 host-floor pack re-verified
   locally (typecheck, 40/40) and the dev line restored. Next: the PR; 0.3.0
-  ships through a promotion PR (RELEASE-SOP).
+  ships through a promotion PR (RELEASE-SOP). (Completed 2026-12-05: PR #38
+  ff-merged as `68f045d`, promotion PR #39 as `8fba326`, and `0.3.0-rc.1`
+  published under the `beta` dist-tag — see the 0.3.0-rc.1 stage above.)
 - Open items refreshed (2026-11-30). norm-spec stable `v0.1.0` shipped
   2026-11-27 without `collect/v2` (that is its post-stable backlog,
   norm-spec D020), so WS3 stays gated. Closed since the 2026-09-05
@@ -69,7 +71,8 @@
   candidates workflow are live on `main`) and SDK convergence
   (0.2.3, D020). Still open: WS3, the D015 measurement review, the
   upstream host watch, and the `dsh-e2e-p4.mjs` `allowBuilds`
-  self-heal noted above.
+  self-heal noted above. (WS3 closed 2026-12-03, D023 — open item 1
+  below.)
 
 - Stage: **0.2.4 shipped** (2026-11-25). Full arc: host-sync PR #31
   (D021) ff-merged as `84fcc13` after 11/11 checks; promotion PR #32
@@ -342,7 +345,7 @@
   parallel work (2026-09-05): norm-spec's stable-promotion soak window
   (opened with the pi-norm-spec `v0.1.0-beta.1` publication) gates
   upstream norm-spec changes only, not downstream integration.
-  Refreshed 2026-11-30: items 3 and 4 are closed; 1, 2, and 5 remain.
+  Refreshed 2026-12-23: items 1, 3, and 4 are closed; 2 and 5 remain.
   1. WS3 migration trigger (closed 2026-12-03, D023): norm-spec shipped
      `collect/v2` as `0.2.0-rc.1`; the merge moved upstream, one `collect/v2`
      call is consumed per step, and the `productCompat` pin moved to
