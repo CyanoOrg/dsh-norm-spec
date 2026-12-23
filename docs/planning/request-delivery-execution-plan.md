@@ -329,15 +329,30 @@ first, then the adapters' deliberate pin bumps.
 
 ### WP5 — Host window through the newest verified 0.3.0-rc release (2–3 days; depends on WP1, parallel with WP2–WP4)
 
-- [ ] Migrate: `Session.create` to the store API for offline probes,
-      `ResolvedToolSet` to `ToolStep`, `TypeError` to `SkillError` where
-      caught, the `<system-reminder>`-wrapped time context in tests.
-- [ ] Verify `systemPrompt.context()` snapshot supersession and section
-      admission on the new host; record any behavioral difference.
-- [ ] Peer ranges, dev/CI host line and `host-floor` guard on both ends;
-      D027 recorded first.
+- [x] Migrate the adapter-visible deltas found on `0.3.0-rc.5` (done
+      2026-12-24): `Session` became an interface, so the host-compat probe
+      resolves the class through the module namespace; the unit harnesses
+      create sessions through `SessionData` and `Session.fromData` and mount
+      the `sessionData` stand-in, `sessionProjections` and the native tool
+      registry that 0.3.0's `systemPrompt` and `tools` require. The
+      `ResolvedToolSet`/`ToolStep`, `SkillError` and time-context deltas
+      from the record do not touch this adapter's sources.
+- [x] Verify `systemPrompt.context()` snapshot supersession on the new host
+      (done 2026-12-24: the fixture passes on `0.3.0-rc.5` on both routes;
+      series headers drop from one to zero because 0.3.0 no longer starts a
+      series for the first snapshot; snapshot counts and bytes equal the
+      0.2.2-rc.5 run). Section-level admission is not exercised by the
+      tail-snapshot arm.
+- [x] Peer ranges unchanged (they already admit the rc line under the
+      host's `includePrerelease` evaluation), dev/CI host line at
+      `0.3.0-rc.5`, `host-floor` keeps rc.6 and a new `host-previous` job
+      keeps `0.2.2-rc.5` verified; D027 was recorded on 2026-12-23.
 - Gate G5: quality, unit, packaged and real-host E2E suites green on
-      `0.2.2-rc.5` and the newest verified `0.3.0-rc` release.
+      `0.2.2-rc.5` and the newest verified `0.3.0-rc` release. (Met
+      2026-12-24 locally: 60 unit tests green on the rc.6 floor, the
+      `0.2.2-rc.5` line and `0.3.0-rc.5`; the prefix fixture passes on
+      `0.3.0-rc.5` for both deliveries and routes; hosted CI confirms on
+      the pull request.)
 
 ### WP6 — Release `0.4.0` (1–2 days plus soak; depends on WP3, WP4 and WP5)
 
@@ -428,3 +443,12 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
   breaks the growth arm at 691 / 48,944 bytes (native) and 4,026 / 51,617
   (pi-ai) with one extra replacement and series header, which is the
   pre-D024 behavior.
+- 2026-12-24 (D027 on DSH `0.3.0-rc.5`): the fixture passes for both
+  deliveries on both routes. `tail-snapshot` keeps 53,095 / 53,095 bytes
+  (native) and 56,457 / 56,457 (pi-ai) through the switch and the growth
+  arms, writes no owned slot, and records zero series headers (0.2.2-rc.5
+  recorded one for the first snapshot); snapshots 3 / 3 / 4 as before. The
+  retained `slot` delivery breaks the growth arm at 691 / 48,944 (native)
+  and 4,233 / 52,277 (pi-ai). Unit suites: 60 / 60 on the rc.6 floor, on
+  `0.2.2-rc.5` and on `0.3.0-rc.5` through local lanes mirroring the CI
+  jobs.

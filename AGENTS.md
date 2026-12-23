@@ -28,9 +28,11 @@ keeps the D022 single-slot reminder. The family-SDK
 engine convergence shipped in 0.2.3 (D020).
 The repository was bootstrapped 2026-08-15 by forking the verified
 pi-norm-spec bridge (D001). Public at CyanoOrg/dsh-norm-spec under D010
-governance; DSH host compat window `0.1.0-rc.6` through `0.2.2-rc.5`
-(D017, ceiling amended by D021), with the rc.6 floor kept
-CI-verified via the `host-floor` job.
+governance; DSH host compat window `0.1.0-rc.6` through the newest
+verified `0.3.0-rc` release (D017; ceiling amended by D021, then D027 —
+`0.3.0-rc.5` verified 2026-12-24), with the rc.6 floor CI-verified via the
+`host-floor` job, the previous `0.2.2-rc.5` ceiling via `host-previous`, and
+the dev line at `0.3.0-rc.5`.
 The engine-side merge/projection is owned by the family SDK
 `norm-adapter-engine` (`=0.2.0`, D020; bumped by D023). Multi-target
 context is one upstream `collect/v2` process call per step against the

@@ -7,6 +7,17 @@ preparation.
 
 ### Changed
 
+- Supported DSH host window through the newest verified `0.3.0-rc` release
+  (D027; `0.3.0-rc.5` verified 2026-12-24 on Linux-class CI inputs, macOS
+  locally). The dev and CI line moves to `0.3.0-rc.5` with cordis 4.2.1; the
+  rc.6 floor stays verified by `host-floor` and the previous `0.2.2-rc.5`
+  ceiling by a new `host-previous` job. Adapter-visible deltas: `Session` is
+  an interface on 0.3.0 (the host-compat probe resolves the class through
+  the module namespace), and unit harnesses create sessions through
+  `SessionData`/`Session.fromData` and mount the `sessionData` stand-in,
+  `sessionProjections` and the native tool registry that 0.3.0's
+  `systemPrompt` and `tools` depend on. Peer ranges are unchanged: the host's
+  `includePrerelease` evaluation already admitted the rc line.
 - A discovery hint that no longer exists is dropped and the batch re-issued
   once before any failure is reported (D026). The bridge reports an upstream
   missing target as `dsh-norm-spec/upstream/target-not-found` with the target

@@ -18,8 +18,9 @@ This adapter delivers convention knowledge the way a cache wants it:
 > the agent's perception at action time, and check edits against them
 > afterward.
 
-Delivery is host-specific. On supported DSH hosts (rc.6 through
-0.2.2-rc.5, D017 as amended by D021) the adapter publishes the current
+Delivery is host-specific. On supported DSH hosts (rc.6 through the
+newest verified 0.3.0-rc release, D017 as amended by D021 and D027) the
+adapter publishes the current
 conventions as a **required runtime-context contribution** at
 `agent/pre-step` (D024). The host appends it to the session log as a
 durable snapshot near the request tail that supersedes earlier
@@ -37,8 +38,9 @@ point.
 **Status: `0.2.5` stable, published to npm as
 [`@cyanoorg/dsh-norm-spec`](https://www.npmjs.com/package/@cyanoorg/dsh-norm-spec);
 `0.3.0-rc.1` is the current release candidate (`beta` dist-tag).
-DSH host window: `@deepseek-ai/dsh@0.1.0-rc.6` through `0.2.2-rc.5`
-(D017 as amended by D021; the rc.6 floor stays CI-verified).**
+DSH host window: `@deepseek-ai/dsh@0.1.0-rc.6` through the newest
+verified `0.3.0-rc` release (D017 as amended by D021 and D027; the rc.6
+floor and the previous `0.2.2-rc.5` ceiling stay CI-verified).**
 
 ## Install
 

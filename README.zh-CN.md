@@ -15,8 +15,8 @@ DeepSeek Harness (dsh) 的 Cordis 插件适配器，为 [norm-spec](https://gith
 > 把作用于当前工作目录的约定分页递送到 agent 行动时刻的感知点，
 > 并在编辑后据此核对。
 
-递送是宿主相关的。受支持的 DSH 宿主（rc.6 至 0.2.2-rc.5，D017 经
-D021 修订）上，适配器在 `agent/pre-step` 把当前约定发布为一份
+递送是宿主相关的。受支持的 DSH 宿主（rc.6 至最新已验证的 0.3.0-rc，
+D017 经 D021、D027 修订）上，适配器在 `agent/pre-step` 把当前约定发布为一份
 **必需的 runtime-context 贡献**（D024）。宿主把它作为 durable 快照
 追加到会话日志的请求尾部，取代更早的快照，内容变化时才重发，
 被压缩遮蔽后重发；收集为空时显式清空，收集失败时换成带错误码的
@@ -31,8 +31,9 @@ D021 修订）上，适配器在 `agent/pre-step` 把当前约定发布为一份
 **状态：`0.2.5` stable，已发布到 npm：
 [`@cyanoorg/dsh-norm-spec`](https://www.npmjs.com/package/@cyanoorg/dsh-norm-spec)；
 `0.3.0-rc.1` 是当前的发布候选（`beta` dist-tag）。
-DSH 宿主窗口：`@deepseek-ai/dsh@0.1.0-rc.6` 至 `0.2.2-rc.5`
-（D017 经 D021 修订；rc.6 下限由 CI 持续验证）。**
+DSH 宿主窗口：`@deepseek-ai/dsh@0.1.0-rc.6` 至最新已验证的 `0.3.0-rc`
+发布（D017 经 D021、D027 修订；rc.6 下限与前一上界 `0.2.2-rc.5` 由 CI
+持续验证）。**
 
 ## 安装
 
