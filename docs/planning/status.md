@@ -119,7 +119,9 @@
   ROADMAP shipped-in-0.2.4 entry, README pair status blocks, and this
   record. Next: gates + staging smoke, PR, then the SOP arc (tag
   `v0.2.4`, candidates, human publish, P4, GitHub Release, web-profile
-  refresh).
+  refresh). (Completed 2026-11-25: promotion PR #32 ff-merged as
+  `768384b` and `v0.2.4` published — see the 0.2.4 shipped stage
+  above.)
 
 - Host sync to DSH 0.2.2-rc.5 **merged** (2026-11-25, PR #31 ff-merged
   as `84fcc13` after all eleven checks green; independent review
@@ -155,6 +157,9 @@
   --notes-file rule, AGENTS refresh step, and the pnpm
   minimumReleaseAgeExclude quirk. Next: PR, maintainer merge, owner
   optionally adds linear-history to the main-quality required checks.
+  (Merged: `2ff811e`…`62fb251` are on `main`, committed 2026-10-29;
+  the optional `linear-history` required-check addition is not
+  recorded.)
 
 - 0.2.3 promotion in flight (2026-10-29, branch
   `chore/promote-0.2.3`). PR #28 merged to main (linear rebase after
@@ -166,7 +171,9 @@
   CHANGELOG 0.2.3, ROADMAP SDK bullet marked shipped, RELEASE-SOP
   tarball-CDN quirk, AGENTS linear-history note. Next: gates + staging
   smoke, PR, then the SOP arc (tag `v0.2.3`, candidates, human
-  publish, P4, GitHub Release, web-profile refresh).
+  publish, P4, GitHub Release, web-profile refresh). (Completed
+  2026-10-29: promotion commit `2f6aaf7` on `main` and tag `v0.2.3`;
+  shipped per the ROADMAP 0.2.3 entry.)
 
 - WS-D closing swap ready to merge (2026-10-29, branch
   `refactor/adopt-adapter-sdk`, D020 recorded before implementation):
@@ -229,6 +236,7 @@
   staged 0.2.1 tarballs, no env overrides, injection reached the model
   request on the 0.2.0-rc.2 host. Next: promotion PR, then the SOP arc
   (signed tag `v0.2.1`, candidates, human publish, P4, GitHub Release).
+  (Superseded 2026-10-01 by the 0.2.1 shipped stage above.)
 
 - WS-HS2/HS3 implemented on `chore/host-sync-0.2.0-rc.2` (2026-10-01):
   dev line lifted to 0.2.0-rc.2 with dual-arm window peers; H9 closed by
