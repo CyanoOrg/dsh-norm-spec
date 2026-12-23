@@ -21,15 +21,20 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { Session, SessionEvent } from "@deepseek-ai/dsh-session";
-import { Session as SessionClass } from "@deepseek-ai/dsh-session";
+import * as sessionModule from "@deepseek-ai/dsh-session";
 
 /**
  * True on the 0.2.0 host line. Probed once from the Session prototype:
  * rc.6 has no `snapshotEvents`, 0.2.0 has no public `events` array.
  */
 /** Whether the running host is the 0.2.0+ line (false on the rc.6 floor). */
-export const modernHost =
-  typeof (SessionClass.prototype as unknown as Record<string, unknown>)
+/** The rc.6 and 0.2.x `Session` class; absent on 0.3.0, where `Session` is an interface. */
+function sessionModuleSessionClass(): (new () => Session) | undefined {
+  return (sessionModule as unknown as { Session?: new () => Session }).Session;
+}
+
+export const modernHost = sessionModuleSessionClass() === undefined
+  || typeof (sessionModuleSessionClass()?.prototype as unknown as Record<string, unknown>)
     .snapshotEvents === "function";
 
 /**
