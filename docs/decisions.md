@@ -820,3 +820,202 @@ decision.
 `docs/ARCHITECTURE.md` (process model), `AGENTS.md`, the README pair,
 `docs/planning/status.md`, the target-context plan's WS3 section, and the
 CHANGELOG `[Unreleased]` entry land in the same pull request.
+
+## D024 — Prefix-stable convention delivery through superseding tail snapshots
+
+**Decision.** Convention delivery keeps D002's durable `agent/pre-step` seam
+and stops replacing its reminder at an early surface slot when the content
+changes. The volatile contribution — the current work targets with their
+complete applicable declarations, or a distinguishable empty or unavailable
+result — is registered as required runtime context through
+`ctx.systemPrompt.context()` (or the equivalent snapshot-form user message
+the host materializes), so the host appends it as a durable user snapshot
+near the request tail whose text supersedes earlier snapshots. The adapter
+re-emits it only when the declaration set or the target set changes (D025),
+never on a reordering or a prose-only difference; the host re-sends the
+whole snapshot on any section change, and the execution plan measures that
+cost. Static guidance stays in the adapter's system
+prompt section. An empty or failed collection withdraws the contribution
+with an explicit empty or unavailable snapshot, never silence; D022's
+distinguishability and its surface reconciliation remain the recovery
+mechanism after compaction and resume, with the owned slot now being the
+latest snapshot. Only existing session event types are used (D003). The
+host-owned request-scoped contribution stays the candidate exit for physical
+retirement; this decision claims semantic supersession only: superseded rule
+bodies remain model-visible in history until compaction, and the
+implementation reports the measured history growth per 1,000 steps. The
+choice between a complete superseding snapshot on every change (T1) and a
+stable declaration block plus a tail mapping (T2) is settled by the measured
+arm comparison in the execution plan's WP3, not by this record; T2 applies
+only where the host can append a changed system prompt without re-baselining
+node 0 — a route-dependent capability on `0.2.2-rc.5` (in-history
+continuing series) and section-level admission on the `0.3.0-rc` line.
+Ships as `0.4.0`.
+
+**Context.** A read-only analysis of the maintainer's local DSH session
+store on 2026-12-23 (`scripts/analyze-session-usage.mjs`; 3,495 sessions
+carrying reminders among 3,986 analyzed v4 sessions, 196,373 responses, one
+deployment on two main GLM routes; aggregate counters only) attributes
+1.49B of 3.61B uncached input tokens (41.3%) to the response after a
+reminder replacement; session resumes account for 7.0% and another plugin's
+in-place reminder replacements for 23.7% in the same corpus. Of 14,899
+replacements, 63.9% changed only the target set with identical declarations,
+15.7% changed only the order, 19.4% brought a new target's declarations and
+0.9% an edited declaration; the 79.6% that changed no rule text carry 75.3%
+of those tokens. Mean uncached input was 100k tokens per replacement against
+about 5k for an unchanged step, and grew with the slot's age because a
+replacement keeps the position of the first reminder until compaction prunes
+it. In the installed host `0.2.2-rc.5` the replacement is folded with a
+splice at the slot and increments `contentGeneration`
+(`dsh-session/src/surface.ts`), so `deriveMessages()` changes from the slot
+onward and the agent loop starts a new request series
+(`dsh-agent-loop/src/agent.ts`); the 2026-12-17 loopback fixtures measured
+725 of 186,363 message bytes preserved on a target-only switch. D008 took its
+single-slot precedent from the rc.6 host, whose runtime-context projection
+kept one retained message and replaced superseded snapshots on the surface;
+the `0.2.2-rc.5` host instead appends a superseding durable user snapshot
+near the tail for its own volatile context ("it replaces earlier versions of
+this context") and re-emits it only when its sections change. Details and
+limits (usage counters, no billing or cache-key visibility) are in
+`docs/planning/request-delivery-execution-plan.md`.
+
+**Rationale.** The single slot was approved for bounded occupancy under the
+belief that durable-once injection is prefix-stable; the measured behavior
+shows that every replacement pays the cached prefix from the slot to the
+tail, and that most replacements carry no rule change at all. Delivering the
+volatile contribution through the host's own supersession mechanism keeps
+the adapter on public APIs, keeps durability and replayability, moves the
+recurring cost from uncached to cached input, and leaves physical retirement
+to the host contract rather than to an adapter-side rewrite of history. The
+history growth that bounded occupancy was meant to prevent is real but
+bounded by compaction and is measured rather than assumed.
+
+**Amends.** D008's single-slot replacement direction; its durability intent
+and digest-suppression rationale stand. D022's slot reconciliation now
+targets the latest contribution. D002's single plugin-owned user message
+with typed source and digest suppression is superseded — the contribution
+becomes host-owned runtime context or snapshot-form messages, and D022's
+reconciliation locates it through the context registry; D002's durable
+`agent/pre-step` seam and host-native rationale stand. D003 and D006 are
+unchanged.
+
+**Documentation.** `docs/ARCHITECTURE.md`, the reminder lifecycle plan, the
+execution plan's evidence log, `AGENTS.md`, the README pair, and the
+CHANGELOG `[Unreleased]` entry land with the implementing pull request.
+
+## D025 — Deterministic target projection
+
+**Decision.** Working targets are ordered by directory depth and then by
+path, independent of tool completion order. The projection is recomputed at
+each entering pre-step and emitted only when the declaration set or the
+target set changes; a reordering alone never emits. Discovered (pending)
+and confirmed targets are distinct adapter states. The adapter owns the
+ordering statement in its rendered contribution; if the family SDK's "most
+recent first" prose cannot be superseded adapter-side, norm-adapter-sdk
+records its own decision first and the adapter bumps its pin deliberately.
+The 4-target working set (D016) and `file_path` directory tracking (D013)
+are unchanged.
+
+**Context.** `src/target-tracking.ts` keeps at most four recent targets
+most-recent-first, fed from successful `read`/`edit`/`write` calls at
+`tools/result` time, so parallel tool completion makes the order
+nondeterministic; the SDK's `scope i/N target=` header embeds that order and
+the `{"path": …, "shared": true}` reference rendering moves with it. In the
+2026-12-23 analysis, 12,282 of 12,518 consecutive reminder texts diverged
+within their first 1 kB, 15.6% of replacements changed only the order, and
+64.3% changed only the target set under identical declarations.
+
+**Rationale.** Recency is not an input to any rule; the current scope is
+carried by the target-to-declaration mapping itself, which D024 delivers at
+the tail. A canonical order removes non-semantic churn without losing
+information, and decoupling emission from completion order removes a
+nondeterminism that no test could otherwise pin down.
+
+**Amends.** D016's "most recent first" ordering clause; its target cap,
+bridge method shape and projection stay. D023's batch call now receives the
+canonical order.
+
+**Documentation.** `docs/ARCHITECTURE.md`, the target-context plan, the
+execution plan, and the CHANGELOG `[Unreleased]` entry land with the
+implementing pull request.
+
+## D026 — Stale discovered targets are re-resolved before a batch fails
+
+**Decision.** A discovered target that no longer exists is dropped from the
+hint set and the batch is re-issued once before any failure is reported. A
+confirmed target that fails keeps the engine's whole-request failure and its
+diagnostic, and the adapter surfaces the cause with the scope. No failure
+becomes an empty ruleset. Upstream `collect/v2` semantics are unchanged;
+the distinction lives in the adapter and follows norm-spec's integration
+guidance on confirmed versus stale discovery hints.
+
+**Context.** `collect/v2` validates the whole request before reading any
+convention (norm-spec D020/D021), and D022 retires the automatic reminder
+on a failed collection. The 2026-12-09 probe on `0.3.0-rc.1` showed that
+renaming or moving a recently touched directory A fails the whole batch and
+retires every automatic scope, including B's, while B's earlier explicit
+collection stayed in the request.
+
+**Rationale.** A stale discovery hint must not retire unrelated scopes; a
+required target's failure must stay visible and distinguishable. Re-issuing
+once after dropping the vanished hint keeps the engine's error contract
+intact and restores the scopes that still exist.
+
+**Amends.** D016's hint semantics; D022's retirement-on-failure now applies
+to confirmed failures. D023's bridge contract and the upstream contract are
+unchanged.
+
+**Documentation.** `docs/ARCHITECTURE.md`, the reminder lifecycle plan's
+handoff section, the execution plan, and the CHANGELOG `[Unreleased]` entry
+land with the implementing pull request.
+
+## D027 — DSH host compat window through the newest verified 0.3.0-rc release
+
+**Decision.** The supported DSH host window becomes `0.1.0-rc.6` through the
+newest `0.3.0-rc` release that has passed the plan's G5 gate (quality, unit,
+packaged and real-host E2E suites on both the `0.2.2-rc.5` line and the new
+release), first candidate `0.3.0-rc.5`; the move takes effect only when G5
+passes, and D021's window stands until then. The rc.6 floor and the dual-arm
+`peerDependencies` shape stand: under the host's peer evaluation
+(`semver.satisfies` with `includePrerelease`) the range already admits the
+`0.3.0-rc` line, so this decision changes what is supported and verified,
+not what installs — a host newer than the verified ceiling runs the adapter
+unverified, and the README says so. A separate window decision is required
+before `0.3.0` stable, which `<0.3.0` excludes under both evaluations. The
+dev and CI
+line rises to the new release while the `host-floor` guard keeps rc.6. The
+adapter-visible deltas are migrated with tests on both ends: offline probes
+move from `Session.create` to the store API, `ResolvedToolSet` to
+`ToolStep`, caught `TypeError` to `SkillError`, and the `<system-reminder>`-
+wrapped time context in fixtures. Runtime protocol identifiers
+(`bridgeApi` / `promptContextApi`) do not change. The change ships with
+`0.4.0` (D024) or earlier as a patch compat release if the maintainer's host
+moves first.
+
+**Context.** npm `latest` is `0.3.0-rc.4` and `next` is `0.3.0-rc.5`
+(2026-12-23), both above D021's ceiling; under the host's peer evaluation
+(`semver.satisfies` with `includePrerelease`, dsh-app-boot
+plugin-compatibility) the existing range admits them, so the adapter installs
+and runs on a current host unverified rather than being rejected. The
+2026-12-17 probe on `0.3.0-rc.3` verified
+public `tools/pre-execute` deferral, `systemPrompt.context()` snapshots,
+frozen `llm/stream` requests and section-level system prompt admission, and
+the upstream reconstructable-requests design; D024's T2 arm and the candidate
+host contract both depend on this line. The runtime plugin APIs the adapter
+uses (`agent/pre-step`, `tools/result`, `tools/post-execute`,
+`tools/pre-execute`, `systemPrompt`, session `append` with `surfaceOp`) are
+present in `0.3.0-rc.5`.
+
+**Rationale.** A support window that stops below the host's current release
+leaves the adapter running there unverified. Keeping the rc.6 floor verified
+while adding the new ceiling costs a wider test payload, not a second code
+path; tying the ceiling to releases that passed G5 keeps the rc line from
+drifting under the adapter.
+
+**Amends.** D021's ceiling clause; its floor, peer shape and host-compat
+shim stand.
+
+**Documentation.** `AGENTS.md` (window statement), the repository `.norm`
+hard-constraint line, the README pair, `docs/planning/status.md`, the
+execution plan's WP5, and the CHANGELOG `[Unreleased]` entry land with the
+implementing pull request.
