@@ -47,7 +47,7 @@ import {
   type MultiPromptContextResult,
 } from "./multi-prompt-context.ts";
 import { projectionIdentity } from "./projection-identity.ts";
-import { projectConventionTarget, pushTarget } from "./target-tracking.ts";
+import { dropVanishedHint, MAX_ACTIVE_TARGETS, projectConventionTarget, pushTarget } from "./target-tracking.ts";
 import {
   hostSessionEvents,
   isOwnReminderSource,
@@ -135,6 +135,8 @@ interface SessionState {
   lastReminderText: string | undefined;
   /** Current convention contribution served to the host's runtime context (D024). */
   contribution: string;
+  /** Targets whose collection failure must stand: the root and explicitly collected targets (D026). */
+  confirmedTargets: Set<string>;
 }
 
 /**
@@ -174,6 +176,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         lastProjection: undefined,
         lastReminderText: undefined,
         contribution: "",
+        confirmedTargets: new Set(["."]),
         scopeAgent: agent,
         layout: undefined,
         idleTimer: undefined,
@@ -300,6 +303,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         lastProjection: undefined,
         lastReminderText: undefined,
         contribution: "",
+        confirmedTargets: new Set(["."]),
         scopeAgent: undefined,
         layout: undefined,
         idleTimer: undefined,
@@ -465,6 +469,30 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
   };
 
+  /**
+   * One projection request. A discovery hint that no longer exists is dropped
+   * and the batch re-issued once (D026); a confirmed target's failure, any other
+   * failure, or a second vanish keeps the engine's whole-request result.
+   */
+  const requestProjection = async (
+    state: SessionState,
+    client: BridgeClient,
+    cwd: string,
+    signal: AbortSignal,
+  ): Promise<MultiPromptContextResult> => {
+    const request = async () => parseMultiPromptContext(await withLease(state, () =>
+      client.request<unknown>("promptContextMulti", { root: cwd, targets: state.activeTargets }, signal)));
+    try {
+      return await request();
+    } catch (error) {
+      if (signal.aborted || error instanceof BridgeRequestCancelledError) throw error;
+      const narrowed = dropVanishedHint(state.activeTargets, state.confirmedTargets, asBridgeError(error));
+      if (narrowed === undefined) throw error;
+      state.activeTargets = narrowed;
+      return await request();
+    }
+  };
+
   const injectContext = async (
     agent: Agent,
     messages: UserMessage[],
@@ -504,13 +532,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
     let context: MultiPromptContextResult;
     try {
-      const value = await withLease(state, () =>
-        client.request<unknown>(
-          "promptContextMulti",
-          { root: cwd, targets: state.activeTargets },
-          signal,
-        ));
-      context = parseMultiPromptContext(value);
+      context = await requestProjection(state, client, cwd, signal);
     } catch (error) {
       if (error instanceof BridgeRequestCancelledError) {
         // A cancelled collection without an abort leaves the previous contribution
@@ -694,7 +716,18 @@ export function apply(ctx: Context, config: Config = {}): void {
   };
 
   ctx.tools.register(normValidateTool(resolveToolClient));
-  ctx.tools.register(normCollectTool(resolveToolClient));
+  ctx.tools.register(normCollectTool(resolveToolClient, (exec, target) => {
+    // An explicitly collected target becomes confirmed: it joins the bounded
+    // request set and its later failure keeps the whole-request result (D026).
+    if (exec.agent === undefined) return;
+    const state = stateFor(exec.agent);
+    state.activeTargets = pushTarget(state.activeTargets, target);
+    state.confirmedTargets.add(target);
+    for (const stale of state.confirmedTargets) {
+      if (state.confirmedTargets.size <= MAX_ACTIVE_TARGETS * 2) break;
+      state.confirmedTargets.delete(stale);
+    }
+  }));
   ctx.tools.register(normScanTool(resolveToolClient));
 
   // Runtime Skill registration (D009): one dsh-specific Skill from the

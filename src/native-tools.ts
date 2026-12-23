@@ -196,7 +196,10 @@ function toValidateValue(response: ValidationResponse): ValidateValue {
 }
 
 /** `norm_collect`: show the collected conventions for one target path. */
-export function normCollectTool(resolve: ClientResolver): ToolDefinition {
+/** Called after an explicit collection succeeded, so the adapter can treat the target as confirmed (D025/D026). */
+export type ConfirmTarget = (exec: ToolRunContext, target: string) => void;
+
+export function normCollectTool(resolve: ClientResolver, confirm?: ConfirmTarget): ToolDefinition {
   return {
     name: "norm_collect",
     description:
@@ -235,6 +238,7 @@ export function normCollectTool(resolve: ClientResolver): ToolDefinition {
             exec.signal,
           );
           const context = raw as CollectValue;
+          confirm?.(exec, context.target);
           return {
             ok: true,
             target: context.target,

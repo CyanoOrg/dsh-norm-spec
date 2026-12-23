@@ -32,6 +32,28 @@ export function projectConventionTarget(
   }
 }
 
+/** Stable bridge code for an upstream target that does not exist (D026). */
+export const UPSTREAM_TARGET_NOT_FOUND = "dsh-norm-spec/upstream/target-not-found";
+
+/**
+ * D026: narrow a request whose discovery hint no longer exists so the batch
+ * can be re-issued once. Returns the narrowed target set, or undefined when the
+ * failure must stand: another error, no target named, or a confirmed target —
+ * the session root or one the model collected explicitly — whose failure keeps
+ * the engine's whole-request result.
+ */
+export function dropVanishedHint(
+  targets: readonly string[],
+  confirmed: ReadonlySet<string>,
+  failure: { code: string; path?: string },
+): string[] | undefined {
+  if (failure.code !== UPSTREAM_TARGET_NOT_FOUND) return undefined;
+  const path = failure.path;
+  if (path === undefined || confirmed.has(path) || !targets.includes(path)) return undefined;
+  const narrowed = targets.filter((target) => target !== path);
+  return narrowed.length === 0 ? undefined : narrowed;
+}
+
 /**
  * Move `next` to the front of the recency set, deduplicating and evicting
  * beyond `maximum` (D016). Returns a new array; index 0 is most recent.

@@ -7,6 +7,13 @@ preparation.
 
 ### Changed
 
+- A discovery hint that no longer exists is dropped and the batch re-issued
+  once before any failure is reported (D026). The bridge reports an upstream
+  missing target as `dsh-norm-spec/upstream/target-not-found` with the target
+  path; the adapter narrows its request only for a hint that is neither the
+  root nor explicitly collected, and keeps the whole-request failure for a
+  confirmed target or a second vanish. A target collected through
+  `norm_collect` becomes confirmed and joins the bounded request set.
 - Convention delivery defaults to a superseding tail snapshot (D024). The
   adapter publishes the current projection as a required runtime-context
   contribution; the host appends it as a durable snapshot near the request

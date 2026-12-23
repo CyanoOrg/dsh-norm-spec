@@ -310,9 +310,14 @@ first, then the adapters' deliberate pin bumps.
 
 - [ ] Pending versus confirmed targets; completion of work in A retires
       A-only declarations from the active contribution when no remaining
-      target depends on them; B's chain resolves when B starts.
-- [ ] Stale-hint re-resolution (D026) with the single-target failure
-      diagnostic for confirmed targets.
+      target depends on them; B's chain resolves when B starts. (Partly done
+      2026-12-24: explicitly collected targets are confirmed and join the
+      request set; completion retirement is open.)
+- [x] Stale-hint re-resolution (D026) with the single-target failure
+      diagnostic for confirmed targets. (Done 2026-12-24: the bridge reports
+      `dsh-norm-spec/upstream/target-not-found` with the target path; the
+      adapter drops an unconfirmed vanished hint and re-issues once; a
+      confirmed target or a second vanish keeps the whole-request failure.)
 - [ ] Evaluate first-write preparation with `tools/pre-execute` deferral on
       the fixture; write the separate D006/D016 amendment proposal with its
       evidence; do not ship admission in this release unless it is decided.

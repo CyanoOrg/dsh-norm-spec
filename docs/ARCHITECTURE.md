@@ -44,6 +44,13 @@ explicitly; a collection failure publishes an unavailable notice with the error
 code. Superseded rule bodies remain in history until compaction: the adapter
 claims semantic supersession, not physical retirement.
 
+The bounded target set is a recency list of discovery hints (D016). A hint
+that no longer exists is dropped and the batch re-issued once (D026); the
+session root and any target the model collected explicitly through
+`norm_collect` are confirmed, join the request set, and keep the engine's
+whole-request failure. The bridge reports an upstream missing target as
+`dsh-norm-spec/upstream/target-not-found` with the target path.
+
 `delivery: "slot"` keeps the pre-D024 idiom for comparison and rollback:
 one durable user-role `<system-reminder>` slot with a typed source that
 D022 reconciles against fresh collection and the visible surface at each

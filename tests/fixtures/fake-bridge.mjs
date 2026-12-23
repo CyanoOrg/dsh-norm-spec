@@ -154,6 +154,29 @@ if (mode === "startup-failure") {
           prompt: empty ? null : `PI_NORM_SPEC_CONTEXT_V1\ntarget=${target}\nEND_PI_NORM_SPEC_CONTEXT_V1`,
         },
       });
+    } else if (request.method === "promptContextMulti" && (mode === "vanishing-target" || mode === "vanishing-two" || mode === "vanishing-docs")) {
+      // D026 fixtures: named targets do not exist; the upstream reports them one at a time.
+      const targets = Array.isArray(request.params.targets) ? request.params.targets : [];
+      const gone = mode === "vanishing-target" ? ["gone"] : mode === "vanishing-two" ? ["gone1", "gone2"] : ["docs"];
+      const missing = gone.find((candidate) => targets.includes(candidate));
+      if (missing !== undefined) {
+        emit({
+          apiVersion,
+          type: "response",
+          id: request.id,
+          status: "error",
+          error: { code: "dsh-norm-spec/upstream/target-not-found", message: `norm-spec collect failed with norm/path/not-found: The collection target is unavailable`, path: missing },
+        });
+      } else {
+        const scopes = targets.map((target) => ({
+          target, conventionPaths: [".norm"],
+          conventions: [{ path: ".norm", frontmatter: { metadata: { layer: "root" } }, body: "# root" }],
+        }));
+        emit({
+          apiVersion, type: "response", id: request.id, status: "ok",
+          result: { apiVersion: "dsh-norm-spec/prompt-context-multi/v1", root: ".", scopes, prompt: `DSH_NORM_SPEC_CONTEXT_MULTI_V1\ntargets=${targets.join(",")}\nEND_DSH_NORM_SPEC_CONTEXT_MULTI_V1` },
+        });
+      }
     } else if (request.method === "promptContextMulti") {
       const targets = Array.isArray(request.params.targets) ? request.params.targets : [];
       const scopes = targets.map((target) => {
