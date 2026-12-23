@@ -7,23 +7,22 @@ import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import {
-  SESSION_FORMAT_VERSION,
-  Session,
   SessionId,
-  type SessionHeader,
+  type Session,
+  type SessionEvent,
 } from "@deepseek-ai/dsh-session";
 import { BridgeClient } from "../src/bridge-client.ts";
 import { hostSessionEvents, pluginReminderSource, replaceSurfaceOp } from "../src/host-compat.ts";
 import * as plugin from "../src/index.ts";
+import { mountHostPlugins } from "./helpers/app.ts";
+import { createTestSession } from "./helpers/session.ts";
 
 const fixture = fileURLToPath(new URL("./fixtures/fake-bridge.mjs", import.meta.url));
 const ruleMarker = "DSH_NORM_SPEC_CONTEXT_MULTI_V1";
 
 async function mountedSession(mode: string) {
   const app = new Context();
-  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
-  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
-  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  await mountHostPlugins(app);
   app.plugin(plugin, {
     launch: { command: process.execPath, args: [fixture, mode] },
     bridgeIdleTtlMs: 0,
@@ -31,10 +30,7 @@ async function mountedSession(mode: string) {
   });
   await setTimeout(300);
   const id = SessionId("reminder-" + mode);
-  const header = {
-    version: SESSION_FORMAT_VERSION, id, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,
-  } as unknown as SessionHeader;
-  const session = Session.create(id, [], header);
+  const session = await createTestSession(id, [], { cwd: tmpdir() });
   const agent = { session } as unknown as Agent;
   const step = async (index: number, current = agent, signal = new AbortController().signal) => {
     const payload = {
@@ -119,9 +115,7 @@ test("D022 replaces a persisted instruction when the bridge cannot start", async
 
 test("D025 keeps the reminder for a target reorder and replaces it when the set changes", async (t) => {
   const app = new Context();
-  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
-  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
-  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  await mountHostPlugins(app);
   app.plugin(plugin, {
     launch: { command: process.execPath, args: [fixture, "ready"] },
     bridgeIdleTtlMs: 0,
@@ -129,10 +123,7 @@ test("D025 keeps the reminder for a target reorder and replaces it when the set 
   });
   await setTimeout(300);
   const id = SessionId("reminder-reorder");
-  const header = {
-    version: SESSION_FORMAT_VERSION, id, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,
-  } as unknown as SessionHeader;
-  const session = Session.create(id, [], header);
+  const session = await createTestSession(id, [], { cwd: tmpdir() });
   const agent = { session } as unknown as Agent;
   const requested: string[][] = [];
   const original = BridgeClient.prototype.request;

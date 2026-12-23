@@ -6,14 +6,13 @@ import { fileURLToPath } from "node:url";
 import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import {
-  SESSION_FORMAT_VERSION,
-  Session,
   SessionId,
-  type SessionHeader,
 } from "@deepseek-ai/dsh-session";
 import { BridgeClient } from "../src/bridge-client.ts";
 import { dropVanishedHint, UPSTREAM_TARGET_NOT_FOUND } from "../src/target-tracking.ts";
 import * as plugin from "../src/index.ts";
+import { mountHostPlugins } from "./helpers/app.ts";
+import { createTestSession } from "./helpers/session.ts";
 
 /**
  * D026: a discovery hint that no longer exists is dropped and the batch is
@@ -35,9 +34,7 @@ test("D026 rule: only a vanished, unconfirmed discovery hint is dropped", () => 
 
 async function mounted(id: string, mode: string) {
   const app = new Context();
-  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
-  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
-  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  await mountHostPlugins(app);
   app.plugin(plugin, { launch: { command: process.execPath, args: [fixture, mode] }, bridgeIdleTtlMs: 0 });
   const tools = (app as unknown as { tools?: { setExecutor?: (executor: unknown) => () => void } }).tools;
   if (typeof tools?.setExecutor === "function") {
@@ -47,10 +44,7 @@ async function mounted(id: string, mode: string) {
     });
   }
   const sessionId = SessionId(id);
-  const header = {
-    version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,
-  } as unknown as SessionHeader;
-  const session = Session.create(sessionId, [], header);
+  const session = await createTestSession(sessionId, [], { cwd: tmpdir() });
   const agent = { session } as unknown as Agent;
   const requests: string[][] = [];
   const original = BridgeClient.prototype.request;

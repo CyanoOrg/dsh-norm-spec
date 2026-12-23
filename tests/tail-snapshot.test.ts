@@ -7,15 +7,15 @@ import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import {
-  SESSION_FORMAT_VERSION,
-  Session,
   SessionId,
-  type SessionHeader,
+  type SessionEvent,
 } from "@deepseek-ai/dsh-session";
 import { BridgeClient, BridgeClientError } from "../src/bridge-client.ts";
 import { hostSessionEvents, pluginReminderSource } from "../src/host-compat.ts";
 import { renderContribution, type MultiPromptContextResult } from "../src/multi-prompt-context.ts";
 import * as plugin from "../src/index.ts";
+import { mountHostPlugins } from "./helpers/app.ts";
+import { createTestSession } from "./helpers/session.ts";
 
 /**
  * D024 tail-snapshot delivery (the default): the adapter publishes the current
@@ -44,9 +44,7 @@ const empty = (): MultiPromptContextResult => ({
 
 async function mounted(id: string, responder?: Responder) {
   const app = new Context();
-  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
-  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
-  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  await mountHostPlugins(app);
   app.plugin(plugin, { launch: { command: process.execPath, args: [fixture, "ready"] }, bridgeIdleTtlMs: 0 });
   // 0.2.1+ host line: prompt assembly consults the selected tool executor
   // (conditional tools); the rc.6 floor has no executor concept, so the
@@ -61,10 +59,7 @@ async function mounted(id: string, responder?: Responder) {
     });
   }
   const sessionId = SessionId(id);
-  const header = {
-    version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,
-  } as unknown as SessionHeader;
-  const session = Session.create(sessionId, [], header);
+  const session = await createTestSession(sessionId, [], { cwd: tmpdir() });
   const agent = { session } as unknown as Agent;
   let phase: "warm" | "run" = "warm";
   let calls = 0;

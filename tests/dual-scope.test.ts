@@ -17,11 +17,11 @@ import { fileURLToPath } from "node:url";
 import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import {
-  SESSION_FORMAT_VERSION,
-  Session,
   SessionId,
-  type SessionHeader,
+  type Session,
 } from "@deepseek-ai/dsh-session";
+import { mountHostPlugins } from "./helpers/app.ts";
+import { createTestSession } from "./helpers/session.ts";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fixture = path.join(repo, "tests/fixtures/fake-bridge.mjs");
@@ -55,9 +55,7 @@ function preStepPayload(
 
 async function mountedApp(config: object = {}): Promise<Context> {
   const app = new Context();
-  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
-  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
-  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  await mountHostPlugins(app);
   app.plugin(await import(`${repo}/src/index.ts`), {
     launch: { command: process.execPath, args: [fixture] },
     ...config,
@@ -89,19 +87,6 @@ async function mountedApp(config: object = {}): Promise<Context> {
   return app;
 }
 
-function headerFor(id: string, cwd: string): SessionHeader {
-  // Cast: 0.2.0's SessionHeader requires isSeeded while rc.6's rejects it
-  // (excess-property check) — one structural literal cannot satisfy both
-  // lines directly, so the cross-line shape goes through a cast.
-  return {
-    version: SESSION_FORMAT_VERSION,
-    id: SessionId(id),
-    createdAt: Date.now(),
-    isSeeded: false,
-    cwd,
-  } as unknown as SessionHeader;
-}
-
 interface DrivenAgent {
   agent: Agent;
   dispose: () => void;
@@ -109,7 +94,7 @@ interface DrivenAgent {
 
 /** Drive one fake agent through the real plugin listeners (D018/D019). */
 async function driveAgent(app: Context, id: string, cwd: string): Promise<DrivenAgent> {
-  const session = Session.create(SessionId(id), [], headerFor(id, cwd));
+  const session = await createTestSession(id, [], { cwd });
   const agent = { session } as unknown as Agent;
   const events = agentEvents(app, agent);
   // Both creation events back to back: the host-compat seam subscribes to
@@ -188,11 +173,7 @@ test("D018: one plugin instance serves each session its own workspace map", asyn
 test("D018 ordering: a fresh agent's first assembly carries no map", async () => {
   const app = await mountedApp();
   try {
-    const session = Session.create(
-      SessionId("dual-c"),
-      [],
-      headerFor("dual-c", path.join(tmpdir(), "dual-ws-c")),
-    );
+    const session = await createTestSession("dual-c", [], { cwd: path.join(tmpdir(), "dual-ws-c") });
     const agent = { session } as unknown as Agent;
     const events = agentEvents(app, agent);
     events.emit("agent/created", { source: "startup" });

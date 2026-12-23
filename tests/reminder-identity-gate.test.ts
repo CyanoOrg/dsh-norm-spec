@@ -7,15 +7,15 @@ import { Context } from "@deepseek-ai/cordis";
 import { agentEvents, type Agent } from "@deepseek-ai/dsh-agent";
 import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import {
-  SESSION_FORMAT_VERSION,
-  Session,
   SessionId,
-  type SessionHeader,
+  type SessionEvent,
 } from "@deepseek-ai/dsh-session";
 import { BridgeClient, BridgeClientError } from "../src/bridge-client.ts";
 import { hostSessionEvents, pluginReminderSource, replaceSurfaceOp } from "../src/host-compat.ts";
 import { renderMultiSystemReminder, type MultiPromptContextResult } from "../src/multi-prompt-context.ts";
 import * as plugin from "../src/index.ts";
+import { mountHostPlugins } from "./helpers/app.ts";
+import { createTestSession } from "./helpers/session.ts";
 
 /**
  * D025 projection-identity gate: when the visible reminder is rewritten and
@@ -29,17 +29,12 @@ const ruleMarker = "DSH_NORM_SPEC_CONTEXT_MULTI_V1";
 
 type Responder = (call: number, targets: string[]) => MultiPromptContextResult | BridgeClientError;
 
-async function mounted(id: string, responder?: Responder, events: Parameters<typeof Session.create>[1] = []) {
+async function mounted(id: string, responder?: Responder, events: readonly SessionEvent[] = []) {
   const app = new Context();
-  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
-  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
-  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  await mountHostPlugins(app);
   app.plugin(plugin, { launch: { command: process.execPath, args: [fixture, "ready"] }, bridgeIdleTtlMs: 0, delivery: "slot" });
   const sessionId = SessionId(id);
-  const header = {
-    version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,
-  } as unknown as SessionHeader;
-  const session = Session.create(sessionId, events, header);
+  const session = await createTestSession(sessionId, events, { cwd: tmpdir() });
   const agent = { session } as unknown as Agent;
   let phase: "warm" | "run" = "warm";
   let calls = 0;
@@ -148,13 +143,15 @@ const empty = (): MultiPromptContextResult => ({
 });
 
 test("D025 resume: a persisted reminder identical to the current projection is left untouched", async () => {
-  // First process: reach a steady reminder, then persist the whole log.
-  const first = await mounted("gate-resume-1", () => context(["docs", "."]));
+  // First process: reach a steady reminder from the echoing bridge, then persist
+  // the whole log. The second process serves the same projection only if the
+  // bridge answers for the same targets, so neither harness scripts a responder.
+  const first = await mounted("gate-resume-1");
   await first.ready();
   const persisted = [...hostSessionEvents(first.session)];
   await first.dispose();
   // Second process: the same log, a fresh adapter state that knows nothing yet.
-  const h = await mounted("gate-resume-2", () => context(["docs", "."]), persisted);
+  const h = await mounted("gate-resume-2", undefined, persisted);
   try {
     const base = await h.ready();
     const before = h.surface();
