@@ -35,9 +35,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # D017 floor guard (ceiling amended by D021): the supported host window
-  # keeps 0.1.0-rc.6 as its floor, while the lockfile tracks npm latest
-  # (0.2.2-rc.5). Installing the rc.6 peer pack over the checkout keeps
+  # D017 floor guard (ceiling amended by D021, window extended by D027): the
+  # supported host window keeps 0.1.0-rc.6 as its floor while the lockfile
+  # tracks the newest verified 0.3.0-rc host. Installing the rc.6 peer pack
+  # over the checkout keeps
   # the floor compile- and unit-verified on every push; the host-compat
   # seam (src/host-compat.ts) must typecheck against both host lines.
   host-floor:
@@ -51,7 +52,7 @@ jobs:
           cache: npm
       - name: Install the rc.6 floor pack (CLI overrides the dev line)
         # --legacy-peer-deps: the CLI pins intentionally differ from the
-        # 0.2.2-rc.5 dev pins in package.json for this job only; strict
+        # 0.3.0-rc dev pins in package.json for this job only; strict
         # peer resolution rejects the deliberate mismatch.
         run: >
           npm install --no-save --legacy-peer-deps
@@ -69,6 +70,39 @@ jobs:
           @deepseek-ai/dsh-tools@0.1.0-rc.6
           @deepseek-ai/dsh-typert-protocol@0.1.0-rc.6
           @deepseek-ai/dsh-user-approval@0.1.0-rc.6
+      - run: npm run typecheck
+      - run: node --experimental-strip-types --test tests/*.test.ts
+
+  # D027 window guard: the dev line tracks the newest verified 0.3.0-rc host,
+  # the rc.6 floor stays compile- and unit-verified above, and the previous
+  # ceiling (0.2.2-rc.5, the maintainer's installed line) stays verified here.
+  host-previous:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the previous host line (CLI overrides the dev line)
+        run: >
+          npm install --no-save --legacy-peer-deps
+          @deepseek-ai/cordis@4.1.0
+          @deepseek-ai/cordis-plugin-include@1.1.0
+          @deepseek-ai/cordis-plugin-loader@1.1.0
+          @deepseek-ai/dsh-agent@0.2.2-rc.5
+          @deepseek-ai/dsh-attachment@0.2.2-rc.5
+          @deepseek-ai/dsh-brand@0.2.2-rc.5
+          @deepseek-ai/dsh-llm@0.2.2-rc.5
+          @deepseek-ai/dsh-scope@0.2.2-rc.5
+          @deepseek-ai/dsh-session@0.2.2-rc.5
+          @deepseek-ai/dsh-skill@0.2.2-rc.5
+          @deepseek-ai/dsh-system-prompt@0.2.2-rc.5
+          @deepseek-ai/dsh-timeout@0.2.2-rc.5
+          @deepseek-ai/dsh-tools@0.2.2-rc.5
+          @deepseek-ai/dsh-typert-protocol@0.2.2-rc.5
+          @deepseek-ai/dsh-user-approval@0.2.2-rc.5
       - run: npm run typecheck
       - run: node --experimental-strip-types --test tests/*.test.ts
 
