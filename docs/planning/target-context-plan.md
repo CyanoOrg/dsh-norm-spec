@@ -15,6 +15,18 @@ The [reminder lifecycle plan](reminder-lifecycle-plan.md) records the
 records the 0.3.0-rc.1 request evidence and proposed work on scope exit,
 stale targets, and first-write delivery.
 
+## Projection identity follow-up
+
+D025 (2026-12-23) changes when the multi-target reminder is replaced: only
+when the order-insensitive projection identity — target set, convention
+paths per target, declaration content — changes, or when the visible slot no
+longer holds the adapter's last emission. The recency set is still requested
+most recent first; a reorder alone, for example from parallel tool
+completion order, keeps the visible reminder. The canonical depth-then-path
+order lands with norm-adapter-sdk D003 and the deliberate pin bump. The
+[request delivery execution plan](request-delivery-execution-plan.md) records
+the evidence in WP2.
+
 ## Findings
 
 ### F1 — Active-target tracking is inoperative (defect)

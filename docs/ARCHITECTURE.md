@@ -39,8 +39,10 @@ one durable user-role `<system-reminder>` in the session surface, with a
 typed source and most-specific-first ordering. D022 reconciles that slot
 against fresh collection and the visible surface at each entering step.
 The slot is rewritten only when the projection identity changes — the target
-set, the convention paths per target and the declaration content (D025) — so
-a target reorder alone keeps the visible reminder and the cached prefix.
+set, the convention paths per target and the declaration content — or when the
+visible text is no longer what the adapter last wrote (D025), so a target
+reorder alone keeps the visible reminder, with its scope order as last
+emitted, and the cached prefix.
 Empty collection retires the
 previous reminder with a contentless notice. A collection failure uses
 an unavailable notice with the error code. Each replacement cites the

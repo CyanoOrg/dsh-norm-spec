@@ -249,16 +249,20 @@ first, then the adapters' deliberate pin bumps.
       "ordered most recent first", so the adapter still requests scopes in
       recency order; the canonical order lands with norm-adapter-sdk D003
       (header prose) and the deliberate pin bump.
-- [x] Suppress the shared-reference drift so that equal declarations render
-      identically regardless of order. (Done adapter-side: the identity
-      ignores which scope renders a shared convention in full.)
+- [x] Suppress the replacement effect of the shared-reference drift. (Done
+      adapter-side: the identity ignores which scope renders a shared
+      convention in full. Rendering itself still depends on scope order —
+      `scope i/N`, the full/reference position and `Conventions from:` —
+      until the canonical order lands with SDK D003.)
 - [x] Tests: reordered equal scopes, parallel completions, unchanged steps,
       and the D022 reconciliation cases stay green. (Done: identity unit
       tests, a reorder lifecycle test through `tools/result`, the D022
       cases, and the fixture below.)
-- Gate G2: in the recorded fixture, reordered equal scopes and parallel
-      completions produce zero replacement events and zero series headers.
-      (Met 2026-12-24 on both routes; see the evidence log.)
+- Gate G2: in the recorded fixture, a reordered equal scope set adds no
+      replacement event and no series header relative to the control, and the
+      control itself replaces exactly twice; completion-order independence is
+      a unit test with opposite read orders across two sessions. (Met
+      2026-12-24 on both routes; see the evidence log.)
 
 ### WP3 — Prefix-stable delivery (3–5 days; depends on WP2)
 
