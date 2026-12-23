@@ -94,7 +94,7 @@ publish, dist-tag policy, post-publish verification) lives in
 
 - `docs/ARCHITECTURE.md` — Rust/TypeScript boundary and DSH host surface
 - `docs/BRIDGE-PROTOCOL.md` — `dsh-norm-spec/bridge/v1` process contract
-- `docs/decisions.md` — decision records D001–D017
+- `docs/decisions.md` — decision records D001–D023
 - `docs/RELEASE-SOP.md` — release and publish procedure
 - `docs/planning/status.md` — live development state
 - `ROADMAP.md` — milestone plan

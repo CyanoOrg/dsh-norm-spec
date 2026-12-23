@@ -82,7 +82,7 @@ dist-tag 策略、发布后验证）见 `docs/RELEASE-SOP.md`。
 
 - `docs/ARCHITECTURE.md`——Rust/TypeScript 边界与 DSH 宿主面
 - `docs/BRIDGE-PROTOCOL.md`——`dsh-norm-spec/bridge/v1` 进程契约
-- `docs/decisions.md`——决策记录 D001–D017
+- `docs/decisions.md`——决策记录 D001–D023
 - `docs/RELEASE-SOP.md`——发布与出版流程
 - `docs/planning/status.md`——实时开发状态
 - `ROADMAP.md`——里程碑规划
