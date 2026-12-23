@@ -191,7 +191,7 @@ try {
   const control = await runArm("control", scratch);
   const switchArm = await runArm("switch", scratch);
   const report = { host, route, arm: "S", warmFiles: WARM_FILES, control, switch: switchArm };
-  // The closing request follows the final read's tool result; the target update lands at tools/result, so the switch's replacement and prefix break appear there.
+  // The closing request follows the final read's tool result; the target update lands at tools/result, so a reorder's effect (replacement and prefix break before D025) appears there.
   const last = (arm) => arm.records[arm.records.length - 1];
   const table = (arm) => arm.records.map((r) => [r.i, r.bytes, r.prefixBytes, r.prefixShare === null ? "-" : (r.prefixShare * 100).toFixed(2) + "%", r.normBlocks, r.root, r.A, r.B, r.systemBytes, r.toolsBytes]);
   console.log("request | bytes | common prefix with previous | share | norm blocks | root A B markers | system bytes | tools bytes");
@@ -213,6 +213,7 @@ try {
   // stays recorded in docs/planning/request-delivery-execution-plan.md.
   assert.ok(c.prefixShare >= 0.99, "control arm should keep the message prefix on an unchanged target order");
   assert.ok(s.prefixShare >= 0.99, "switch arm keeps the message prefix when only the target order changes (D025)");
+  assert.equal(control.session.replacements, 2, "the control replaces exactly twice: the first target-set change only");
   assert.equal(switchArm.session.replacements, control.session.replacements, "a target reorder adds no reminder replacement");
   assert.equal(switchArm.session.seriesHeaders, control.session.seriesHeaders, "a target reorder adds no series header");
   assert.equal(s.B, 1, "the switched request carries B's rules");

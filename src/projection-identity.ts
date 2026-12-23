@@ -30,7 +30,12 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** JSON with sorted object keys, so key order never distinguishes equal data. */
+/**
+ * JSON with sorted object keys, so key order never distinguishes equal data.
+ * Absent, undefined and null all map to null: the engine never emits an
+ * absent-versus-null distinction for frontmatter fields or bodies, so the
+ * collapsing is safe under the prompt-context-multi contract.
+ */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (typeof value === "object" && value !== null) {

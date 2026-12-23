@@ -116,7 +116,7 @@ test("D022 replaces a persisted instruction when the bridge cannot start", async
   }
 });
 
-test("D025 keeps the reminder for a target reorder and replaces it when the set changes", async () => {
+test("D025 keeps the reminder for a target reorder and replaces it when the set changes", async (t) => {
   const app = new Context();
   app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
   app.plugin((await import("@deepseek-ai/dsh-tools")).default);
@@ -132,10 +132,27 @@ test("D025 keeps the reminder for a target reorder and replaces it when the set 
   } as unknown as SessionHeader;
   const session = Session.create(id, [], header);
   const agent = { session } as unknown as Agent;
+  const requested: string[][] = [];
+  const original = BridgeClient.prototype.request;
+  const request = t.mock.method(BridgeClient.prototype, "request", function (
+    this: BridgeClient, method: string, params: Parameters<BridgeClient["request"]>[1], signal?: AbortSignal,
+  ) {
+    if (method === "promptContextMulti") {
+      const targets = (params as { targets?: string[] }).targets ?? [];
+      requested.push([...targets]);
+    }
+    return original.call(this, method, params, signal);
+  });
   const step = async (index: number) => {
+    // Assigned first: the rc.6 host-floor typings carry no `modelSelection` on
+    // the pre-step payload, and an inline literal would trip the excess-property check.
+    const payload = {
+      messages: [], turn: 1, step: index, signal: new AbortController().signal,
+      modelSelection: { provider: "stub", model: "stub" },
+    };
     const decision = await agentEvents(app, agent).waterfall(
       "agent/pre-step",
-      { messages: [], turn: 1, step: index, signal: new AbortController().signal, modelSelection: { provider: "stub", model: "stub" } },
+      payload,
       () => Promise.resolve({ kind: "enter" as const, messages: [] }),
     );
     assert.equal(decision.kind, "enter");
@@ -159,6 +176,7 @@ test("D025 keeps the reminder for a target reorder and replaces it when the set 
     // Reading the root again only reorders the recency set: same targets, same declarations.
     read("README.md");
     await step(3);
+    assert.deepEqual(requested.at(-1), [".", "docs"], "step 3 requested the reordered recency set");
     assert.match(visibleText(), /targets=docs,\./, "the visible reminder keeps its last emitted order");
     assert.equal(markers().length, 2, "a reorder alone does not replace the reminder");
     read("src/main.ts");
