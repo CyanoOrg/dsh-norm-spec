@@ -98,8 +98,10 @@ published stable line meanwhile.
 
 Goal: stop convention delivery from invalidating the cached request prefix
 on target changes while keeping D022 retirement and the D023 batch path.
-Decisions D024–D027 are drafts in the plan until the maintainer accepts
-WP0; the host window extension amends D021.
+Decisions D024–D027 were recorded on 2026-12-23 (tail-snapshot delivery,
+deterministic projection, stale-target re-resolution, and the host window
+through the newest verified 0.3.0-rc amending D021); work starts with the
+WP1 measurement harness.
 [Execution plan](docs/planning/request-delivery-execution-plan.md)
 
 ## Beyond
@@ -112,6 +114,7 @@ WP0; the host window extension amends D021.
 - Track upstream Discussion #1584 (session event registration surface);
   revisit D003 only if it ships. An upstream ephemeral injection channel
   would add a second delivery mode alongside the durable single-slot
-  (D008 watch item, rc.7+).
+  (D008 watch item, rc.7+; the single-slot mode itself is superseded by
+  D024's tail snapshots for 0.4.0).
 - Watch the DSH plugin ecosystem (`dsh-plugin` topic) for injection-pattern
   evolution that D002 should track.

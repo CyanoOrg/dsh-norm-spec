@@ -1,8 +1,8 @@
 # Request delivery execution plan — prefix-stable convention delivery
 
-2026-12-23 · Execution plan (candidate until the maintainer accepts WP0) ·
-Decisions D024–D027 and the optional SDK D003 below are drafts; none is
-recorded by this document.
+2026-12-23 · Execution plan · Decisions D024–D027 were recorded in
+`docs/decisions.md` on 2026-12-23 after the maintainer's acceptance; the
+SDK D003 below stays conditional and unrecorded.
 
 Extends the [request-scoped convention context plan](request-context-projection-plan.md)
 (candidate host contract and gates) and the
@@ -29,7 +29,9 @@ decision before that decision is recorded under WP0.
 in-place `surfaceOp.replace` of the owned slot whenever the rendered text
 differs. The supported host window is DSH `0.1.0-rc.6` through
 `0.2.2-rc.5` (D021); npm `latest` is `0.3.0-rc.4` and `next` is
-`0.3.0-rc.5`, both outside the peer range. The maintainer's web profile ran
+`0.3.0-rc.5`, both above D021's ceiling; the host's peer evaluation
+(`semver.satisfies` with `includePrerelease`) admits them, so the adapter
+installs there unverified. The maintainer's web profile ran
 `0.2.4` (before D022); the plugin was disabled there on 2026-12-23 and the
 installed package was upgraded to `0.3.0-rc.1` (`8fba326`) the same day
 with the maintainer's approval. It stays disabled until WP3 ships, because
@@ -37,52 +39,59 @@ the delivery code is unchanged in `0.3.0-rc.1`.
 
 ## Evidence from the local session store (2026-12-23)
 
-Method. A read-only pass over the local DSH session logs
-(`session.v4.jsonl.zstd`): every `user/message` sourced from
-`dsh-norm-spec`, the usage of every response
+Method. `scripts/analyze-session-usage.mjs` (this branch) reads one DSH v4
+session log (`session.v4.jsonl.zstd`) and emits aggregates only: every
+`user/message` sourced from `dsh-norm-spec`, the usage of every response
 (`assistant/message.usage`: `inputTokens` is the uncached part of the input,
-`cacheReadTokens` the cached part), the events between consecutive
-responses, and a declaration-identity classification of each replacement
+`cacheReadTokens`, when present, the cached part; a missing counter counts as
+zero cached and is never dropped), the class of each interval between
+consecutive responses (`normReplace`, another reminder replaced in place,
+`compaction`, `resume` after `session/end-seed`, a real user message, else
+`clean`), and a declaration-identity classification of each replacement
 (convention path to exact rendered text, independent of which scope renders
-a shared convention in full). Only aggregates were kept; no transcript
-content is retained in this repository. The analyzer is a WP1 deliverable
-(`scripts/analyze-session-usage.mjs`).
+a shared convention in full). No transcript content is retained.
 
-Corpus: 3,292 sessions from 2026-08-24 to 2026-12-23 on one deployment and
-one model route (glm-5.4 through the pi-ai adapter): 51 coordinator/main
-sessions and 2,827 subagent sessions carrying reminders, 162,400 responses.
+Corpus: every v4 main session plus every subagent session of at least 200 KB
+under the maintainer's DSH home — 3,986 sessions, 3,495 of them carrying
+reminders (56 main, 3,439 subagent), 2026-08-24 to 2026-12-23, 196,373
+responses, one deployment on two main GLM routes (glm-5.4 and glm-5.3). The
+aggregate files stay outside the repository; the committed analyzer and this
+corpus definition reproduce them.
 
 | Measure | Value |
 | --- | ---: |
-| Uncached input, all measured responses | 2.17 B tokens |
-| Uncached input in the response right after a replacement | 1.01 B (46.6%) |
-| Replacements with a following response | 12,518 |
-| … target set changed, declarations identical | 8,044 (64.3%), 0.83 B |
-| … order changed only | 1,947 (15.6%), 0.17 B |
-| … a new target brought new declarations | 2,409 (19.2%), 0.28 B |
-| … an existing declaration was edited | 112 (0.9%), 0.03 B |
-| Replacements that changed no rule text | 9,991 (79.8%), 1.00 B (76.1%) |
-| Mean uncached input per replacement | 100k (main 260k, subagent 91k) |
-| Mean uncached input for an unchanged step | 2.2k–2.7k (about 480–500k cached) |
-| Consecutive reminder texts diverging within their first 1 kB | 12,282 of 12,518 |
+| Uncached input, all responses | 3.61 B tokens |
+| … in the response after a norm reminder replacement | 1.49 B (41.3%) |
+| … after another plugin's in-place reminder replacement | 0.86 B (23.7%) |
+| … after a session resume | 0.25 B (7.0%) |
+| … in an unchanged step | 0.85 B over 168,804 steps (mean 5.0k) |
+| Replacements with a following response | 14,899 |
+| … target set changed, declarations identical | 9,514 (63.9%), 0.93 B |
+| … order changed only | 2,345 (15.7%), 0.20 B |
+| … a new target brought new declarations | 2,896 (19.4%), 0.33 B |
+| … an existing declaration was edited | 138 (0.9%), 0.04 B |
+| Replacements that changed no rule text | 11,859 (79.6%), 1.13 B (75.3%) |
+| Mean uncached input per replacement | 100k |
+| Consecutive reminder texts diverging within their first 1 kB | 14,634 of 14,899 |
 
 Cost follows the slot's age, because a replacement keeps the position of
 the first reminder until compaction prunes it:
 
 | Slot age in events | Replacements | Mean uncached | Full misses |
 | --- | ---: | ---: | ---: |
-| < 100 | 4,594 | 26k | 8% |
-| 100–1,000 | 4,868 | 79k | 67% |
-| 1,000–5,000 | 1,714 | 301k | 76% |
-| > 5,000 | 167 | 506k | 74% |
+| < 100 | 5,597 | 26k | 8% |
+| 100–1,000 | 5,828 | 79k | 67% |
+| 1,000–5,000 | 1,921 | 292k | 75% |
+| > 5,000 | 192 | 480k | 70% |
 
-Examples: coordinator `c707e63f` (12-07 to 12-17) made 99 replacements that
-account for 17.1M of its 32.9M uncached tokens; its first twenty minutes
-held nine consecutive full misses while the target list changed each step.
-Subagent `9774da5b` made 273 replacements for 98% of its uncached input.
-An unrelated reminder in the same deployment that uses the same in-place
-replace idiom (the cyano-pipeline live board) showed the same cost: 376k
-mean uncached input per replacement in one session.
+Examples: coordinator `c707e63f` (12-07 to 12-17, 69.1M uncached tokens)
+spent 24.9M (36%) in the 99 responses after its replacements, 20.5M (30%)
+after session resumes, 6.9M (10%) after the cyano-pipeline live board
+replaced its own reminder in place, and 13.1M across its unchanged steps.
+Subagent `9774da5b` spent 70.4M of 73.4M (96%) after its 273 replacements;
+subagent `d54dcd82` 104.2M of 200.9M (52%) after 433. The live board is an
+unrelated plugin using the same in-place replace idiom; across the corpus
+that idiom costs 0.86 B tokens outside this adapter.
 
 Mechanism, verified in the installed host `0.2.2-rc.5`: the replacement
 plan is folded with `nodes.splice` at the slot and increments
@@ -90,15 +99,15 @@ plan is folded with `nodes.splice` at the slot and increments
 therefore changes from the slot onward, and the agent loop starts a new
 request series when `requestSurfaceGeneration` differs from
 `contentGeneration` (`dsh-agent-loop/src/agent.ts`). The provider prefix
-cache is lost from the slot to the tail. Unchanged steps on the same route
+cache is lost from the slot to the tail. Unchanged steps on the same routes
 read the cached prefix, which is the control.
 
-Limits. These are usage counters from one deployment and route, without
-billing or provider cache-key visibility. The 2026-12-17 loopback fixtures
-establish message-shape causality, not backend reuse. The 2026-12-23
-numbers motivate the plan; WP1 and WP6 repeat the measurement with
-test-owned fixtures and, when the maintainer authorizes it, a controlled
-provider run.
+Limits. These are usage counters from one deployment, without billing or
+provider cache-key visibility. Session resumes and the other plugin's
+replacements are reported for honest attribution and are outside this plan.
+The 2026-12-17 loopback fixtures establish message-shape causality, not
+backend reuse. WP1 and WP6 repeat the measurement with test-owned fixtures
+and, when the maintainer authorizes it, a controlled provider run.
 
 ## Scope
 
@@ -115,44 +124,61 @@ machine contracts or `collect/v1`/`collect/v2`; pi-norm-spec work (it
 shares the SDK and follows the family sequencing after the DSH evidence);
 the stable `0.3.0` promotion.
 
-## Decisions required before implementation (drafts)
+## Decisions (recorded 2026-12-23 as D024–D027; SDK D003 conditional)
 
-Numbers are assigned when recorded under WP0.
+The records in `docs/decisions.md` are authoritative; the summaries below
+are kept as the plan's working reference. The optional SDK D003 is recorded
+only when WP2/WP3 demonstrate the shared need.
 
-**D024 — Prefix-stable convention delivery (amends D008, D016 and D022).**
+**D024 — Prefix-stable convention delivery through superseding tail
+snapshots (amends D002, D008 and D022).**
 The adapter stops replacing its reminder at an early slot when the content
 changes. The volatile contribution — the current work targets with their
 complete applicable declarations, or a distinguishable empty or unavailable
-result — is delivered as a superseding durable snapshot near the request
-tail through `ctx.systemPrompt.context()` (or the equivalent snapshot-form
-user message), re-emitted only when its content changes. Static guidance
-stays in the adapter's system prompt section. Withdrawal after an empty or
-failed collection is an explicit snapshot, never silence. The 2026-08-15
-durability intent of D002/D008 is kept; the bounded-occupancy single slot
-is superseded because its replacements cost the cached prefix. Physical
-retirement of old rule bodies is not claimed while snapshots remain in
-history; the plan reports the measured history growth and keeps D022's
-regression cases as the retirement floor until a host contract exists.
+result — is registered as required runtime context through
+`ctx.systemPrompt.context()` (or the equivalent snapshot-form user message),
+so the host appends it as a superseding durable snapshot near the request
+tail. The adapter re-emits it only when the declaration set or the target
+set changes; the host re-sends the whole snapshot on any section change,
+which WP3 measures. Static guidance stays in the adapter's system prompt
+section. Withdrawal after an empty or failed collection is an explicit
+snapshot, never silence. The durability intent of D002/D008 is kept; the
+plugin-owned single message and the bounded-occupancy single slot are
+superseded. Physical retirement of old rule bodies is not claimed while
+snapshots remain in history; the plan reports the measured history growth
+and keeps D022's regression cases as the retirement floor until a host
+contract exists. T1 (complete snapshot per change) versus T2 (stable block
+plus tail mapping) is settled by WP3's measurement; T2 applies only where
+the host can append a changed system prompt without re-baselining node 0 —
+route-dependent on `0.2.2-rc.5`, section-level admission on the `0.3.0-rc`
+line.
 
 **D025 — Deterministic target projection (amends D016).**
 Targets are ordered by depth and then by path, independent of tool
 completion order; the projection is recomputed per entering step and
 emitted only when the declaration set or the target set changes; a
 reordering alone never emits. Pending (discovered) and confirmed targets are
-distinct states recorded by the adapter. The ordering statement moves out of
-the SDK prose only if WP2 shows the adapter cannot own it (then SDK D003).
+distinct states recorded by the adapter. The adapter owns the ordering
+statement; the SDK records D003 first only if that prose cannot be
+superseded adapter-side.
 
-**D026 — Stale targets are re-resolved before failing a batch (amends D016,
-D023).**
+**D026 — Stale discovered targets are re-resolved before a batch fails
+(amends D016 and D022).**
 A discovered target that no longer exists is dropped from the hint set and
 the batch is re-issued once; a confirmed target that fails keeps the
 engine's whole-request failure and its diagnostic. No result is ever an
-empty ruleset after an error.
+empty ruleset after an error. Upstream `collect/v2` is unchanged.
 
-**D027 — DSH host compat window through `0.3.0-rc.x` (amends D021).**
-Peer ranges, the dev/CI host line and the `host-floor` guard cover both
-`0.2.2-rc.5` and the newest verified `0.3.0-rc` release; the API migrations
-listed in WP5 are test-covered on both ends.
+**D027 — DSH host compat window through the newest verified `0.3.0-rc`
+release (amends D021).**
+The window becomes `0.1.0-rc.6` through the newest `0.3.0-rc` release that
+has passed G5; the move takes effect only when G5 passes, and D021 stands
+until then. The peer range keeps its shape: under the host's peer evaluation
+(`semver.satisfies` with `includePrerelease`) it already admits the
+`0.3.0-rc` line, so the decision changes what is supported and verified,
+not what installs — a host newer than the verified ceiling runs the adapter
+unverified. The dev/CI host line and the `host-floor` guard cover both ends,
+and the WP5 migrations are test-covered on both.
 
 **SDK D003 (conditional, norm-adapter-sdk).** Record it only if WP2/WP3
 need SDK changes: an adapter-defined scope order, or a split rendering
@@ -164,11 +190,16 @@ first, then the adapters' deliberate pin bumps.
 
 ### WP0 — Adoption (estimate: half a day)
 
-- [ ] Maintainer accepts, edits or rejects each draft decision above.
-- [ ] Record the accepted decisions in `docs/decisions.md` (append-only).
+- [x] Maintainer accepts, edits or rejects each draft decision above.
+      (Accepted 2026-12-23.)
+- [x] Record the accepted decisions in `docs/decisions.md` (append-only).
+      (Recorded 2026-12-23 as D024–D027 in the order below.)
 - [ ] Land order: `docs/consistency-audit`, then
       `docs/request-context-lifecycle`, then this plan; rebase, never merge
       `main` into a branch. Push and open the pull requests.
+- [ ] After `docs/consistency-audit` lands, extend the README decision range
+      to D027 in both languages (it is not touched here to avoid a rebase
+      conflict with that branch's D001–D023 correction).
 - [ ] Independent written review of this plan before human review.
 
 ### WP1 — Baseline and measurement (1–2 days; depends on WP0)
@@ -183,14 +214,16 @@ first, then the adapters' deliberate pin bumps.
       sibling and nested rules; isolated headless profile; recording
       loopback provider on both routes; pinned host, adapter, model options
       and tool list; retained sanitized traces.
-- [ ] Add `scripts/analyze-session-usage.mjs`: read-only, aggregate-only,
-      with the classification above documented in its header.
+- [x] Add `scripts/analyze-session-usage.mjs`: read-only, aggregate-only,
+      with the classification above documented in its header. (Done
+      2026-12-23 on this branch; the table above is its output on the
+      recorded corpus.)
 - [ ] Record the baseline on DSH `0.2.2-rc.5` in this plan's evidence log:
       common message prefix on a target-only switch, series headers, and
       the replacement counts per fixture arm.
 - Gate G1: the fixture reproduces the 2026-12-17 shape (switch arm loses
-      the prefix, control arm keeps it) and the analyzer reproduces the
-      table above on the maintainer's store within 1%.
+      the prefix, control arm keeps it), and the committed analyzer
+      reproduces the table above on the maintainer's store within 1%.
 
 ### WP2 — Deterministic projection (1–2 days; depends on WP1)
 
@@ -214,10 +247,15 @@ first, then the adapters' deliberate pin bumps.
       one).
 - [ ] Implement the accepted arm: snapshot emission, empty/unavailable
       snapshots, compaction and resume reconciliation, and the layout
-      section unchanged. Use existing session event types only (D003).
+      section unchanged. Register the contribution with `required: true`,
+      and locate it through the context registry for D022's reconciliation
+      because the host owns the snapshot's source. Use existing session
+      event types only (D003).
 - [ ] Measure per arm: common prefix bytes, series headers, correct current
-      rules, history growth per 1,000 steps, and the dual-session isolation
-      case from the layout plan.
+      rules, history growth per 1,000 steps, the uncached cost of each
+      host-triggered re-emission, T2's route dependence (append versus
+      node-0 re-baseline), retention of superseded text in compaction
+      summaries, and the dual-session isolation case from the layout plan.
 - [ ] Keep the [lifecycle regression](reminder-lifecycle-plan.md#request-level-acceptance)
       cases green; add the 2026-12-23 evidence to the cache study follow-up.
 - Gate G3: on the target-only switch, the common message prefix is at
@@ -285,11 +323,15 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
 
 | Risk | Mitigation |
 | --- | --- |
-| Superseding snapshots grow history and keep old rule bodies model-visible | Measure growth per 1,000 steps; state semantic (not physical) retirement; compaction and D022 cases as the floor; host contract remains the exit |
-| The system prompt section cannot change without a prefix break on `0.2.2-rc.5` | T2 is only an arm where section-level admission exists; T1 is the default; WP5 records the difference |
+| Superseding snapshots grow history and keep old rule bodies model-visible, including inside compaction summaries | Measure growth per 1,000 steps; state semantic (not physical) retirement; test summaries explicitly; D022 cases and the host contract remain the floor and the exit |
+| The host re-emits the whole snapshot on any section change, so each change carries its full size as uncached tail input | WP3 measures per-change cost for T1 and T2; D025 minimizes the number of changes |
+| Optional runtime context can be suppressed by the host (`suppressRuntimeContext`) | Register the contribution with `required: true`; verify in WP3 |
+| A changed system prompt re-baselines node 0 on some routes (`0.2.2-rc.5` `SystemPromptProjection`); in-history continuing series append instead | T2 is measured per route in WP3; T1 is the default; WP5 records the `0.3.0-rc` behavior |
+| The contribution is host-owned runtime context, so D022's reconciliation can no longer find it by a plugin-owned source kind | Locate it through the context registry; keep D022's recovery cases as the gate |
 | Cross-session misbinding of a per-session contribution (the D018 incident) | Resolve through the assembly scope key as the layout section does; dual-session isolation is a WP3 gate |
 | Fork subagents inherit snapshots; spawn subagents start empty | Test both backends; define the first-step contribution for each |
 | Host `0.3.0-rc` API changes break the adapter | WP5 migrations with both-end CI before the window decision takes effect |
+| Window statements in `AGENTS.md`, the repository `.norm` and the README drift between D027's adoption and WP5's landing | WP5 updates them in the same pull request; until then they state D021's window, as D027 defers |
 | Real provider savings differ from the loopback shape | Controlled provider run only with maintainer authorization; WP6 measures the maintainer's store |
 | Scope creep into write admission | WP4 writes a separate proposal; admission is not shipped without its decision |
 
@@ -299,3 +341,11 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
   maintainer's web profile; plan drafted.
 - 2026-12-23: web profile upgraded from `0.2.4` to `0.3.0-rc.1` (`8fba326`)
   with the maintainer's approval; still disabled.
+- 2026-12-23: the maintainer accepted all four draft decisions; D024–D027
+  recorded.
+- 2026-12-23: independent review found the first evidence tables computed
+  over responses with a cache counter only (dropping 3,990 responses), a
+  wrong claim that the host rejects installation above the window, and an
+  understated amendment of D002. The committed analyzer recounts every
+  response; the tables above and the records were corrected before any
+  push.
