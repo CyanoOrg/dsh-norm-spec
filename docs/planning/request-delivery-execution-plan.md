@@ -54,9 +54,12 @@ a shared convention in full). No transcript content is retained.
 Corpus: every v4 main session plus every subagent session of at least 200 KB
 under the maintainer's DSH home — 3,986 sessions, 3,495 of them carrying
 reminders (56 main, 3,439 subagent), 2026-08-24 to 2026-12-23, 196,373
-responses, one deployment on two main GLM routes (glm-5.4 and glm-5.3). The
-aggregate files stay outside the repository; the committed analyzer and this
-corpus definition reproduce them.
+responses, one deployment on two main GLM routes (glm-5.4 and glm-5.3); the
+figures below are for those 3,495 sessions (the 491 sessions without
+reminders add 19,684 responses and 0.10 B uncached tokens). The aggregate
+files stay outside the repository; the committed analyzer and this corpus
+definition reproduce them. The corpus is frozen at the 2026-12-24T00:06+08:00
+file list recorded in the evidence log; the session store keeps growing.
 
 | Measure | Value |
 | --- | ---: |
@@ -74,15 +77,21 @@ corpus definition reproduce them.
 | Mean uncached input per replacement | 100k |
 | Consecutive reminder texts diverging within their first 1 kB | 14,634 of 14,899 |
 
+The four replacement rows omit six replacements with a following response
+(five format-only, one with the same declaration set); all rows count every
+response, with a missing cache counter treated as zero cached.
+
 Cost follows the slot's age, because a replacement keeps the position of
-the first reminder until compaction prunes it:
+the first reminder until compaction prunes it. Slot age is the event distance
+from the reminder's first position; a full miss is a following response with
+more than 50k uncached tokens; the rows cover all 14,899 replacements:
 
 | Slot age in events | Replacements | Mean uncached | Full misses |
 | --- | ---: | ---: | ---: |
-| < 100 | 5,597 | 26k | 8% |
-| 100–1,000 | 5,828 | 79k | 67% |
-| 1,000–5,000 | 1,921 | 292k | 75% |
-| > 5,000 | 192 | 480k | 70% |
+| < 100 | 5,647 | 26k | 8% |
+| 100–1,000 | 6,272 | 80k | 67% |
+| 1,000–5,000 | 2,686 | 271k | 67% |
+| > 5,000 | 294 | 391k | 57% |
 
 Examples: coordinator `c707e63f` (12-07 to 12-17, 69.1M uncached tokens)
 spent 24.9M (36%) in the 99 responses after its replacements, 20.5M (30%)
@@ -223,7 +232,8 @@ first, then the adapters' deliberate pin bumps.
       the replacement counts per fixture arm.
 - Gate G1: the fixture reproduces the 2026-12-17 shape (switch arm loses
       the prefix, control arm keeps it), and the committed analyzer
-      reproduces the table above on the maintainer's store within 1%.
+      reproduces the table above within 1% on the frozen corpus (the file
+      list and cut-off in the evidence log), not on the live store.
 
 ### WP2 — Deterministic projection (1–2 days; depends on WP1)
 
@@ -258,6 +268,9 @@ first, then the adapters' deliberate pin bumps.
       summaries, and the dual-session isolation case from the layout plan.
 - [ ] Keep the [lifecycle regression](reminder-lifecycle-plan.md#request-level-acceptance)
       cases green; add the 2026-12-23 evidence to the cache study follow-up.
+      The new contribution keeps the `DSH_NORM_SPEC_CONTEXT` marker, or the
+      analyzer switches to source/section identification in the same pull
+      request.
 - Gate G3: on the target-only switch, the common message prefix is at
       least 99.5% of the previous request on both loopback routes, no
       series header is attributable to a target-only switch, the current
@@ -280,7 +293,7 @@ first, then the adapters' deliberate pin bumps.
       longer retires every scope; a failed confirmed target keeps the
       whole-request failure; layout freshness is verified independently.
 
-### WP5 — Host window through 0.3.0-rc.x (2–3 days; depends on WP1, parallel with WP2–WP4)
+### WP5 — Host window through the newest verified 0.3.0-rc release (2–3 days; depends on WP1, parallel with WP2–WP4)
 
 - [ ] Migrate: `Session.create` to the store API for offline probes,
       `ResolvedToolSet` to `ToolStep`, `TypeError` to `SkillError` where
@@ -349,3 +362,8 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
   understated amendment of D002. The committed analyzer recounts every
   response; the tables above and the records were corrected before any
   push.
+- 2026-12-24: re-review PASS-with-findings; slot-age table regenerated over
+  all 14,899 replacements, the corpus subset and cut-off stated, D024 and
+  D027 wording aligned. Corpus file list: 3,986 v4 sessions, frozen at
+  2026-12-24T00:06+08:00; aggregates kept under the maintainer's records
+  directory, outside the repository.

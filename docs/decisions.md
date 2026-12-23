@@ -838,8 +838,8 @@ cost. Static guidance stays in the adapter's system
 prompt section. An empty or failed collection withdraws the contribution
 with an explicit empty or unavailable snapshot, never silence; D022's
 distinguishability and its surface reconciliation remain the recovery
-mechanism after compaction and resume, with the owned slot now being the
-latest snapshot. Only existing session event types are used (D003). The
+mechanism after compaction and resume, with the adapter's contribution now
+being the latest snapshot. Only existing session event types are used (D003). The
 host-owned request-scoped contribution stays the candidate exit for physical
 retirement; this decision claims semantic supersession only: superseded rule
 bodies remain model-visible in history until compaction, and the
@@ -997,11 +997,12 @@ moves first.
 (`semver.satisfies` with `includePrerelease`, dsh-app-boot
 plugin-compatibility) the existing range admits them, so the adapter installs
 and runs on a current host unverified rather than being rejected. The
-2026-12-17 probe on `0.3.0-rc.3` verified
-public `tools/pre-execute` deferral, `systemPrompt.context()` snapshots,
-frozen `llm/stream` requests and section-level system prompt admission, and
-the upstream reconstructable-requests design; D024's T2 arm and the candidate
-host contract both depend on this line. The runtime plugin APIs the adapter
+2026-12-17 probe on `0.3.0-rc.3` verified public `tools/pre-execute`
+deferral, `systemPrompt.context()` snapshots and frozen `llm/stream`
+requests; section-level system prompt admission and the upstream
+reconstructable-requests design are documented upstream and are WP5
+verification items. D024's T2 arm and the candidate host contract both
+depend on this line. The runtime plugin APIs the adapter
 uses (`agent/pre-step`, `tools/result`, `tools/post-execute`,
 `tools/pre-execute`, `systemPrompt`, session `append` with `surfaceOp`) are
 present in `0.3.0-rc.5`.
