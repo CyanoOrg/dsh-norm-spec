@@ -13,7 +13,7 @@ import {
   type SessionHeader,
 } from "@deepseek-ai/dsh-session";
 import { BridgeClient, BridgeClientError } from "../src/bridge-client.ts";
-import { hostSessionEvents, pluginReminderSource } from "../src/host-compat.ts";
+import { hostSessionEvents, pluginReminderSource, replaceSurfaceOp } from "../src/host-compat.ts";
 import { renderMultiSystemReminder, type MultiPromptContextResult } from "../src/multi-prompt-context.ts";
 import * as plugin from "../src/index.ts";
 
@@ -111,7 +111,7 @@ async function mounted(id: string, responder?: Responder, events: Parameters<typ
     assert.ok(slot, "a visible reminder exists");
     session.append("user/message", createUserMessage({
       content: [{ type: "text", text }], source: pluginReminderSource(plugin.name, "instructions"),
-    }), { surfaceOp: { op: "replace", startSeq: slot.seq, endSeq: slot.seq }, sourceEventSeqs: [slot.seq] });
+    }), { surfaceOp: replaceSurfaceOp(slot.seq), sourceEventSeqs: [slot.seq] });
   };
   const dispose = async () => {
     if (responder !== undefined) BridgeClient.prototype.request = original;
