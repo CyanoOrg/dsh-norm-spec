@@ -8,8 +8,9 @@ preparation.
 ### Changed
 
 - Supported DSH host window through the newest verified `0.3.0-rc` release
-  (D027; `0.3.0-rc.5` verified 2026-12-24 on Linux-class CI inputs, macOS
-  locally). The dev and CI line moves to `0.3.0-rc.5` with cordis 4.2.1; the
+  (D027; `0.3.0-rc.5` verified 2026-12-24 locally on macOS with the CI
+  package sets; hosted CI confirms on the pull request). The dev and CI
+  line moves to `0.3.0-rc.5` with cordis 4.2.1; the
   rc.6 floor stays verified by `host-floor` and the previous `0.2.2-rc.5`
   ceiling by a new `host-previous` job. Adapter-visible deltas: `Session` is
   an interface on 0.3.0 (the host-compat probe resolves the class through

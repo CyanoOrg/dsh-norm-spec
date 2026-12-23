@@ -40,7 +40,8 @@ point.
 `0.3.0-rc.1` is the current release candidate (`beta` dist-tag).
 DSH host window: `@deepseek-ai/dsh@0.1.0-rc.6` through the newest
 verified `0.3.0-rc` release (D017 as amended by D021 and D027; the rc.6
-floor and the previous `0.2.2-rc.5` ceiling stay CI-verified).**
+floor and the previous `0.2.2-rc.5` ceiling stay CI-verified). A host newer
+than the verified ceiling installs and runs the adapter unverified.**
 
 ## Install
 

@@ -4,7 +4,7 @@
  * The supported window spans two DSH host lines. rc.6 exposes the session
  * log as a public `events` array, a shared `{ kind: "plugin" }` message
  * source, `start`/`end` surface-replace coordinates, and the
- * `agent/session-start` creation event. The 0.2.0 line renames every one
+ * `agent/session-start` creation event. The 0.2.0 line renamed every one
  * of them: `snapshotEvents()`, per-producer `kind` values ("there is no
  * shared catch-all plugin kind"), `startSeq`/`endSeq`, and
  * `agent/created`. Each cross-line difference lives behind this module —
@@ -23,11 +23,6 @@ import type { Agent } from "@deepseek-ai/dsh-agent";
 import type { Session, SessionEvent } from "@deepseek-ai/dsh-session";
 import * as sessionModule from "@deepseek-ai/dsh-session";
 
-/**
- * True on the 0.2.0 host line. Probed once from the Session prototype:
- * rc.6 has no `snapshotEvents`, 0.2.0 has no public `events` array.
- */
-/** Whether the running host is the 0.2.0+ line (false on the rc.6 floor). */
 /** The rc.6 and 0.2.x `Session` class; absent on 0.3.0, where `Session` is an interface. */
 function sessionModuleSessionClass(): (new () => Session) | undefined {
   return (sessionModule as unknown as { Session?: new () => Session }).Session;

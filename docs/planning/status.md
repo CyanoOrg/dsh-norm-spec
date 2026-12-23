@@ -43,8 +43,10 @@
   on DSH `0.3.0-rc.3`. The host seam probes used synthetic markers. The
   proposed replayable request-context contribution requires upstream
   support or a supported equivalent. On 2026-12-23 npm `latest` is
-  `0.3.0-rc.4`, `next` is `0.3.0-rc.5`; both are verification targets
-  outside D021's supported window. The D006 admission posture and D003
+  `0.3.0-rc.4`, `next` is `0.3.0-rc.5`; both were verification targets
+  outside D021's supported window at that inventory (D027, recorded the
+  same day, moves the window to the newest verified `0.3.0-rc` release;
+  `0.3.0-rc.5` was verified on 2026-12-24). The D006 admission posture and D003
   session constraint continue to govern shipping behavior.
   [Request-scoped convention context plan](request-context-projection-plan.md)
 
@@ -394,10 +396,11 @@
      (`upload-artifact@v7`, tag and dispatch triggers).
   4. Host Adapter SDK convergence with pi-norm-spec (closed: shipped as
      the family SDK `norm-adapter-engine` =0.1.0 in 0.2.3, D020).
-  5. Upstream watch: DSH host line drift (window 0.1.0-rc.6 through
-     0.2.2-rc.5 under D021; the rc.6 floor stays CI-verified until a
-     deliberate window change); revisit D-C if a newer host ships a
-     pre-execute context seam.
+  5. Upstream watch: DSH host line drift (window 0.1.0-rc.6 through the
+     newest verified 0.3.0-rc release — D017, D021, then D027; the rc.6
+     floor and the previous 0.2.2-rc.5 ceiling stay CI-verified, and a newer
+     0.3.0-rc moves the ceiling only after it passes those lanes); revisit
+     D-C if a newer host ships a pre-execute context seam.
 - Hard constraints active: never write custom session event types (D003);
   no `PATH` fallback for the bridge (packaged resolution is live since
   D011; env override remains for development); enforcement subset empty

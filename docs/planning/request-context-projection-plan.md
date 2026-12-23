@@ -97,8 +97,9 @@ The npm `latest` and `next` tags were both 0.3.0-rc.3 during that
 probe. At the 2026-12-23 inventory, npm `latest` is 0.3.0-rc.4 and
 `next` is 0.3.0-rc.5. The rc.4 [LLM documentation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/docs/subsystems/llm-streaming.md#llmstream--waterfall)
 still describes frozen loop requests. Both newer releases require actual
-request verification; the supported adapter window remains 0.1.0-rc.6 through 0.2.2-rc.5
-under D021. The previous temporary raw probe directories are no longer
+request verification; the supported adapter window was 0.1.0-rc.6 through 0.2.2-rc.5
+under D021 at that inventory (D027, recorded 2026-12-23, extends it to the
+newest verified 0.3.0-rc release). The previous temporary raw probe directories are no longer
 present. This evidence summary is transcribed from the prior recorded
 results; repeat the fixtures and retain durable sanitized traces before
 using the numbers as a new release gate.

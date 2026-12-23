@@ -38,9 +38,9 @@ jobs:
   # D017 floor guard (ceiling amended by D021, window extended by D027): the
   # supported host window keeps 0.1.0-rc.6 as its floor while the lockfile
   # tracks the newest verified 0.3.0-rc host. Installing the rc.6 peer pack
-  # over the checkout keeps
-  # the floor compile- and unit-verified on every push; the host-compat
-  # seam (src/host-compat.ts) must typecheck against both host lines.
+  # over the checkout keeps the floor compile- and unit-verified on every
+  # push; the host-compat seam (src/host-compat.ts) must typecheck against
+  # every host line.
   host-floor:
     runs-on: ubuntu-latest
     timeout-minutes: 15
