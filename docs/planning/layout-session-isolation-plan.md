@@ -836,6 +836,13 @@ decision text references the revised section.
 
 ## 10. OPEN items (not resolved in this pass — do not treat as verified)
 
+Note (2026-12-23): the three deferrals to a `0.3.0` track — session-object
+identity reuse (§9 risk 4), web dual-session automation (§9 risk 12 and
+item 1 below), and resident-session-object resume (item 2 below) —
+remain open; they are not part of `0.3.0-rc.1` (the upstream
+`collect/v2` RC, D023), are not scheduled in `ROADMAP.md`, and await a
+separate decision.
+
 1. **Web-host dual-session automation.** Driving `dsh web`'s HTTP surface
    (or Playwright, upstream's own approach) from this repo's harness was
    not scoped; feasibility not verified here beyond the upstream e2e
