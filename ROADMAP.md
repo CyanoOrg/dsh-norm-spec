@@ -96,6 +96,11 @@ published stable line meanwhile.
 
 ## Beyond
 
+- Candidate lifecycle work: reproduce the prefix/first-write evidence,
+  evaluate a supported replayable request-context contribution with DSH,
+  and separately decide scoped write preparation. Preserve D022's verified
+  retirement behavior and qualify new host versions deliberately.
+  [Request-context plan](docs/planning/request-context-projection-plan.md)
 - Track upstream Discussion #1584 (session event registration surface);
   revisit D003 only if it ships. An upstream ephemeral injection channel
   would add a second delivery mode alongside the durable single-slot

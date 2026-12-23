@@ -224,3 +224,10 @@ delivery paths.
 Record a decision before changing target selection or write
 admission. The existing first-touch guidance and D006 soft
 validation remain the current behavior.
+
+The [request-scoped convention context plan](request-context-projection-plan.md)
+records the 2026-12-17 isolated provider-request prefix and public-hook
+experiments, the latest host-version watch, and the proposed host-owned
+replayable request contribution. It extends this acceptance list with
+prefix, first-write preparation and full retirement gates before any
+scope or admission decision.

@@ -27,6 +27,17 @@
   while B's earlier explicit collection stayed in the request.
   [Evidence and open work](reminder-lifecycle-plan.md#working-scope-handoff-follow-up)
 
+- The 2026-12-17 isolated host experiments confirmed the target-only
+  prefix break in our published adapter on DSH `0.2.2-rc.5`, and public
+  pre-execute deferral, append-only runtime snapshots and frozen requests
+  on DSH `0.3.0-rc.3`. The host seam probes used synthetic markers. The
+  proposed replayable request-context contribution requires upstream
+  support or a supported equivalent. On 2026-12-23 npm `latest` is
+  `0.3.0-rc.4`, `next` is `0.3.0-rc.5`; both are verification targets
+  outside D021's supported window. The D006 admission posture and D003
+  session constraint continue to govern shipping behavior.
+  [Request-scoped convention context plan](request-context-projection-plan.md)
+
 - Ops: `scripts/dsh-e2e-scaffold.sh` rebuilds the `/tmp` real-host E2E
   scaffold (host package, headless profile bundles with the rebuilt
   `~/dsh-dev/plugin`, `pnpm-workspace.yaml` `allowBuilds` placeholders set
