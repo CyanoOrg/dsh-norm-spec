@@ -19,12 +19,17 @@ This adapter delivers convention knowledge the way a cache wants it:
 > afterward.
 
 Delivery is host-specific. On supported DSH hosts (rc.6 through
-0.2.2-rc.5, D017 as amended by D021) the injection seam
-(`agent/pre-step`) writes into the session log, so the reminder is
-durable. The adapter reuses an unchanged visible reminder and
-**replaces it in place through a single slot** (`surfaceOp` replace)
-when collection changes, becomes empty, or fails. Original messages
-remain in the session log for replay. The same format and semantics run under a
+0.2.2-rc.5, D017 as amended by D021) the adapter publishes the current
+conventions as a **required runtime-context contribution** at
+`agent/pre-step` (D024). The host appends it to the session log as a
+durable snapshot near the request tail that supersedes earlier
+snapshots, re-emits it only when the content changes, and re-emits it
+after compaction; an empty collection clears it explicitly and a failed
+collection replaces it with a notice carrying the error code. Nothing
+rewrites an earlier message, so the provider's cached prefix survives
+scope changes. Superseded rule text stays in the history until
+compaction. `delivery: "slot"` keeps the earlier single-slot reminder
+(`surfaceOp` replace) for comparison and rollback. The same format and semantics run under a
 different host in [pi-norm-spec](https://github.com/CyanoOrg/pi-norm-spec)
 — the delivery layer is the host-specific part, and that boundary is the
 point.
@@ -55,12 +60,14 @@ lookups, no environment variables. Platform binaries arrive through npm
 
 - Starts one verified `dsh-norm-bridge` child per DSH agent session
   (`agent/session-start`) against a sealed upstream norm-spec payload.
-- Injects collected `.norm` conventions at `agent/pre-step` as one durable
-  `<system-reminder>` user message, most-specific first — the same
-  injection idiom as dsh's own `agent-instructions`. The reminder occupies
-  at most one active session-surface slot. Empty collection retires
-  old rules, and collection failure replaces them with a notice
-  carrying an error code (D022).
+- Publishes collected `.norm` conventions at `agent/pre-step` as a required
+  runtime-context contribution, most-specific first (D024); the host
+  materializes it as a superseding `<system-reminder>` snapshot near the
+  request tail and re-emits it only when the content changes. Empty
+  collection clears the context and collection failure publishes a
+  notice carrying an error code. Reminders left by earlier versions are
+  retired once. `delivery: "slot"` keeps the single-slot reminder that
+  D022 reconciles.
 - After successful `write`/`edit` tool calls, appends bounded strict
   validation feedback through `tools/post-execute` (soft feedback; never
   blocks or reverts).

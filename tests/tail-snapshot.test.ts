@@ -94,9 +94,9 @@ async function mounted(id: string, responder?: Responder) {
     for (const message of decision.messages) session.append("user/message", message, { surfaceOp: "append" });
     return decision;
   };
+  const assembly = async () => app.systemPrompt.assemble({ scope: agent as never });
   const contribution = async () => {
-    const assembly = await app.systemPrompt.assemble({ scope: agent as never });
-    const section = assembly.contexts.find((candidate) => candidate.name === plugin.CONTRIBUTION_CONTEXT_NAME);
+    const section = (await assembly()).contexts.find((candidate) => candidate.name === plugin.CONTRIBUTION_CONTEXT_NAME);
     return section?.text ?? "";
   };
   const ownedMessages = () => hostSessionEvents(session).filter((event) =>
@@ -125,7 +125,7 @@ async function mounted(id: string, responder?: Responder) {
     agentEvents(app, agent).emit("agent/disposed", {});
     await (app as { dispose?: () => Promise<unknown> }).dispose?.();
   };
-  return { session, step, read, ready, contribution, ownedMessages, visibleTexts, appendLegacySlot, dispose };
+  return { session, step, read, ready, contribution, assembly, ownedMessages, visibleTexts, appendLegacySlot, dispose };
 }
 
 test("D024: the projection is served as runtime context and no reminder slot is written", async () => {
@@ -138,9 +138,10 @@ test("D024: the projection is served as runtime context and no reminder slot is 
     const decision = await h.step(2);
     assert.deepEqual(decision.messages, [], "the pre-step decision adds no message");
     assert.match(await h.contribution(), /targets=docs,\./, "the context follows the target set");
+    const before = await h.contribution();
     h.read("README.md");
     await h.step(3);
-    assert.match(await h.contribution(), /targets=\.,docs/, "a reorder changes the request but never a session event");
+    assert.equal(await h.contribution(), before, "a reorder re-renders nothing: the identity is unchanged (D025)");
     assert.deepEqual(h.ownedMessages(), []);
   } finally {
     await h.dispose();
@@ -174,6 +175,40 @@ test("D024: an unavailable bridge publishes an explicit notice; an empty project
     await h.step(4);
     assert.equal(await h.contribution(), renderContribution(rules));
     assert.deepEqual(h.ownedMessages(), [], "none of these transitions writes an owned message");
+  } finally {
+    await h.dispose();
+  }
+});
+
+test("D024: a rule body with template braces is served literally and never breaks rendering", async () => {
+  // The bridge renders bodies into the prompt; a body with braces surfaces there.
+  const braces = (targets: string[]): MultiPromptContextResult => ({
+    ...context(targets),
+    scopes: context(targets).scopes.map((scope) => ({
+      ...scope,
+      conventions: scope.conventions.map((convention) => ({ ...convention, body: "# use {{file_path}} here" })),
+    })),
+    prompt: `${ruleMarker}
+targets=${targets.join(",")}
+# use {{file_path}} here
+END_${ruleMarker}`,
+  });
+  const h = await mounted("tail-braces", () => braces(["."]));
+  try {
+    await h.ready();
+    await h.step(2);
+    // rc.6 neutralizes the braces in the served text; the 0.2.0 line keeps them literal.
+    assert.ok((await h.contribution()).includes("file_path"), "the rule body reaches the context");
+    // The host's renderer is the component that used to throw on them; probe it
+    // dynamically because the rc.6 floor exports a different surface.
+    const render = (await import("@deepseek-ai/dsh-system-prompt") as unknown as {
+      renderContextSections?: (input: unknown) => Array<{ name: string; text: string }>;
+    }).renderContextSections;
+    if (render !== undefined) {
+      const own = render(await h.assembly()).find((section) => section.name === plugin.CONTRIBUTION_CONTEXT_NAME);
+      assert.ok(own !== undefined, "the contribution renders without throwing on the braces");
+      assert.ok(own.text.includes("file_path"), "the rendered snapshot carries the rule body");
+    }
   } finally {
     await h.dispose();
   }

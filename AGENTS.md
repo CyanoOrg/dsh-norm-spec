@@ -21,9 +21,10 @@ intentionally hybrid:
 
 Version `0.2.5` is the published stable release; `0.3.0-rc.1` is the
 release candidate published under the `beta` dist-tag (2026-12-05; WS3,
-D023). D022 retires old
-convention text when collection is empty or fails and restores the
-current reminder when its visible slot disappears. The family-SDK
+D023). Convention delivery defaults to a superseding tail snapshot (D024,
+D025): a required runtime-context contribution that the host re-emits
+only when the order-insensitive projection changes; `delivery: "slot"`
+keeps the D022 single-slot reminder. The family-SDK
 engine convergence shipped in 0.2.3 (D020).
 The repository was bootstrapped 2026-08-15 by forking the verified
 pi-norm-spec bridge (D001). Public at CyanoOrg/dsh-norm-spec under D010

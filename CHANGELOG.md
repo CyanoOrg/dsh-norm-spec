@@ -10,8 +10,12 @@ preparation.
 - Convention delivery defaults to a superseding tail snapshot (D024). The
   adapter publishes the current projection as a required runtime-context
   contribution; the host appends it as a durable snapshot near the request
-  tail and re-emits it only when the text changes, so a declaration change no
-  longer replaces an early reminder and no longer breaks the cached prefix. An
+  tail and re-emits it only when the order-insensitive projection changes
+  (D025), so neither a target reorder nor a shared-reference drift re-emits
+  it and a declaration change no longer replaces an early reminder or breaks
+  the cached prefix. The contribution is served literally (no prompt-variable
+  interpolation) and, on the rc.6 floor, `{{…}}` groups in rule text are
+  neutralized because that host interpolates contexts unconditionally. An
   empty collection clears the context explicitly and an unavailable bridge
   publishes an explicit notice; reminders left by earlier versions are retired
   once. Superseded rule bodies stay in history until compaction (semantic

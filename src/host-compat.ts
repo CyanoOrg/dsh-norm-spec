@@ -27,7 +27,8 @@ import { Session as SessionClass } from "@deepseek-ai/dsh-session";
  * True on the 0.2.0 host line. Probed once from the Session prototype:
  * rc.6 has no `snapshotEvents`, 0.2.0 has no public `events` array.
  */
-const modernHost =
+/** Whether the running host is the 0.2.0+ line (false on the rc.6 floor). */
+export const modernHost =
   typeof (SessionClass.prototype as unknown as Record<string, unknown>)
     .snapshotEvents === "function";
 

@@ -44,20 +44,13 @@ explicitly; a collection failure publishes an unavailable notice with the error
 code. Superseded rule bodies remain in history until compaction: the adapter
 claims semantic supersession, not physical retirement.
 
-`delivery: "slot"` keeps the pre-D024 idiom for comparison and rollback. It
-follows the DSH `agent-instructions` injection: one durable user-role
-`<system-reminder>` in the session surface with a typed source, which D022
-reconciles against fresh collection and the visible surface at each entering
-step, and which D025 rewrites only when the projection identity changes.
-The slot is rewritten only when the projection identity changes — the target
-set, the convention paths per target and the declaration content — or when the
-visible text is no longer what the adapter last wrote (D025), so a target
-reorder alone keeps the visible reminder, with its scope order as last
-emitted, and the cached prefix.
-Empty collection retires the
-previous reminder with a contentless notice. A collection failure uses
-an unavailable notice with the error code. Each replacement cites the
-shadowed event, so the original remains in the session log.
+`delivery: "slot"` keeps the pre-D024 idiom for comparison and rollback:
+one durable user-role `<system-reminder>` slot with a typed source that
+D022 reconciles against fresh collection and the visible surface at each
+entering step, rewritten only when the projection identity changes or the
+visible text is no longer what the adapter last wrote (D025); an empty
+collection retires it with a contentless notice and a failure uses an
+unavailable notice with the error code, each citing the shadowed event.
 
 ## Hard constraint: no custom session event types
 

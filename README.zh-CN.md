@@ -16,10 +16,14 @@ DeepSeek Harness (dsh) 的 Cordis 插件适配器，为 [norm-spec](https://gith
 > 并在编辑后据此核对。
 
 递送是宿主相关的。受支持的 DSH 宿主（rc.6 至 0.2.2-rc.5，D017 经
-D021 修订）的注入口（`agent/pre-step`）写入会话
-日志，提醒会保留在会话中。适配器复用内容相同且仍可见的提醒。
-收集内容发生变化、为空或失败时，**通过单一槽位原地替换**
-（`surfaceOp` replace）。原消息保留在日志中供回放。
+D021 修订）上，适配器在 `agent/pre-step` 把当前约定发布为一份
+**必需的 runtime-context 贡献**（D024）。宿主把它作为 durable 快照
+追加到会话日志的请求尾部，取代更早的快照，内容变化时才重发，
+被压缩遮蔽后重发；收集为空时显式清空，收集失败时换成带错误码的
+提示。任何较早的消息都不会被改写，因此 provider 的缓存前缀在
+作用域切换时得以保留。被取代的规则文本留在历史中直到压缩。
+`delivery: "slot"` 保留早期的单槽位提醒（`surfaceOp` replace）
+用于对照与回退。
 同一套格式与语义运行在不同宿主上的另一个适配器是
 [pi-norm-spec](https://github.com/CyanoOrg/pi-norm-spec)——递送层是
 宿主相关的部分，这条边界正是意义所在。
@@ -49,11 +53,11 @@ npm `optionalDependencies`（`darwin-arm64`、`darwin-x64`、
 
 - 每个 DSH agent 会话（`agent/session-start`）启动一个经过校验的
   `dsh-norm-bridge` 子进程，面向密封的 upstream norm-spec payload。
-- 在 `agent/pre-step` 把收集到的 `.norm` 约定注入为一条 durable 的
-  `<system-reminder>` 用户消息，最具体的优先——与 dsh 自身
-  `agent-instructions` 相同的注入惯用法。提醒在会话表面至多占用一个
-  活动槽位。收集成功且为空时撤下旧约定，收集失败时改为带错误码的
-  提示（D022）。
+- 在 `agent/pre-step` 把收集到的 `.norm` 约定发布为必需的
+  runtime-context 贡献，最具体的优先（D024）；宿主把它物化为请求
+  尾部一条取代式的 `<system-reminder>` 快照，内容变化时才重发。收集
+  为空时清空上下文，收集失败时发布带错误码的提示。早期版本留下的
+  提醒会被一次性退役。`delivery: "slot"` 保留 D022 对账的单槽位提醒。
 - `write`/`edit` 工具成功后，通过 `tools/post-execute` 追加有界的
   严格校验反馈（软反馈；从不阻断或回滚）。
 - 注册原生 `norm_validate` / `norm_collect` / `norm_scan` 工具与一个

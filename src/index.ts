@@ -13,7 +13,7 @@
 import { relative } from "node:path";
 
 import type { Context } from "@deepseek-ai/cordis";
-import type { AssembleContext } from "@deepseek-ai/dsh-system-prompt";
+import type { AssembleContext, PromptContext } from "@deepseek-ai/dsh-system-prompt";
 import type { Agent, PreStepDecision } from "@deepseek-ai/dsh-agent";
 import type { Session, SessionEvent } from "@deepseek-ai/dsh-session";
 import type { PostToolDecision, ToolExecution, ToolExecutionResult } from "@deepseek-ai/dsh-tools";
@@ -51,6 +51,7 @@ import { projectConventionTarget, pushTarget } from "./target-tracking.ts";
 import {
   hostSessionEvents,
   isOwnReminderSource,
+  modernHost,
   onAgentSessionStart,
   pluginReminderSource,
   replaceSurfaceOp,
@@ -493,6 +494,8 @@ export function apply(ctx: Context, config: Config = {}): void {
       );
       if (delivery === "tail-snapshot") {
         state.contribution = unavailableNotice(failure);
+        state.lastProjection = "unavailable:" + failure.code;
+        retireLegacySlots(agent.session);
         return decision;
       }
       return unavailable(failure);
@@ -509,10 +512,20 @@ export function apply(ctx: Context, config: Config = {}): void {
         ));
       context = parseMultiPromptContext(value);
     } catch (error) {
-      if (signal.aborted || error instanceof BridgeRequestCancelledError) return decision;
+      if (error instanceof BridgeRequestCancelledError) {
+        // A cancelled collection without an abort leaves the previous contribution
+        // in place; a fresh session must not see its context cleared silently.
+        if (!signal.aborted && delivery === "tail-snapshot" && state.contribution === "") {
+          state.contribution = ".norm conventions unavailable [dsh-norm-spec/client/context-cancelled].";
+        }
+        return decision;
+      }
+      if (signal.aborted) return decision;
       const failure = asBridgeError(error);
       if (delivery === "tail-snapshot") {
         state.contribution = unavailableNotice(failure);
+        state.lastProjection = "unavailable:" + failure.code;
+        retireLegacySlots(agent.session);
         return decision;
       }
       return unavailable(failure);
@@ -522,9 +535,14 @@ export function apply(ctx: Context, config: Config = {}): void {
     if (delivery === "tail-snapshot") {
       // D024: the host materializes this contribution as a superseding snapshot
       // near the request tail and re-emits it only when the text changes; an
-      // empty projection clears the context explicitly. Pre-D024 slots are
-      // retired once they are seen.
-      state.contribution = context.prompt === null ? "" : renderContribution(context);
+      // empty projection clears the context explicitly. D025: the text is
+      // re-rendered only when the order-insensitive identity changes, so a
+      // target reorder never re-emits. Pre-D024 slots are retired once seen.
+      const identity = context.prompt === null ? "empty" : projectionIdentity(context);
+      if (identity !== state.lastProjection) {
+        state.contribution = context.prompt === null ? "" : renderContribution(context);
+        state.lastProjection = identity;
+      }
       retireLegacySlots(agent.session);
       return decision;
     }
@@ -700,16 +718,23 @@ export function apply(ctx: Context, config: Config = {}): void {
     },
   });
 
-  ctx.systemPrompt.context({
+  // Assigned first: the rc.6 floor's PromptContext has neither `required` nor
+  // `interpolate`, and an inline literal would trip the excess-property check.
+  // On rc.6 the renderer interpolates contexts unconditionally, so the text
+  // neutralizes `{{…}}` groups there; the 0.2.0 line keeps the literal text.
+  const contributionContext: PromptContext & { required?: boolean; interpolate?: boolean } = {
     name: CONTRIBUTION_CONTEXT_NAME,
     order: CONTRIBUTION_CONTEXT_ORDER,
     required: true,
+    interpolate: false,
     text: (context: AssembleContext): string => {
       const scope = context.scope;
       if (scope === undefined) return "";
-      return stateByScopeAgent.get(scope)?.contribution ?? "";
+      const contribution = stateByScopeAgent.get(scope)?.contribution ?? "";
+      return modernHost ? contribution : contribution.replaceAll("{{", "{\\{");
     },
-  });
+  };
+  ctx.systemPrompt.context(contributionContext);
 
   /** D015 measurement: plugin-log only, never the session log. */
   function logFirstTouch(state: SessionState, exec: ToolExecution): void {

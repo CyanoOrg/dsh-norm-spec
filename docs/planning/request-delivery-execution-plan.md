@@ -272,10 +272,11 @@ first, then the adapters' deliberate pin bumps.
       mapping, where the host can change the block without a prefix break),
       R (a request-scoped contribution, evaluation only if the host offers
       one). (Done 2026-12-24 for S and T1 on both routes; see the evidence
-      log. T2 is not pursued: its stable block would still change on every
-      declaration change and re-baseline the system prompt on new series,
-      while T1 already keeps the prefix with bounded growth; R stays with
-      the candidate host contract.)
+      log. T2 was rejected by analysis rather than measurement: its stable
+      block would still change on every declaration change and re-baseline
+      the system prompt on new series, while T1 already keeps the prefix
+      with bounded growth; WP5 re-evaluates it on the `0.3.0-rc` line with
+      section-level admission. R stays with the candidate host contract.)
 - [x] Implement the accepted arm (T1): the contribution is a required
       runtime-context section evaluated per session through the assembly
       scope; the adapter updates it at each entering pre-step and never
