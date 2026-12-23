@@ -34,10 +34,21 @@ The plugin adapts five DSH surfaces:
 | `tools/post-execute` | waterfall | Post-edit validation feedback on write/edit |
 | `ctx.tools.register` | — | `norm_validate` / `norm_collect` / `norm_scan` native tools |
 
-Injection follows the DSH `agent-instructions` idiom. The adapter keeps
-one durable user-role `<system-reminder>` in the session surface, with a
-typed source and most-specific-first ordering. D022 reconciles that slot
-against fresh collection and the visible surface at each entering step.
+Convention delivery (D024) publishes the current projection as a required
+runtime-context contribution. At each entering pre-step the adapter collects
+the bounded target set and updates that contribution; the host materializes it
+as a durable user-role snapshot near the request tail whose text supersedes
+earlier snapshots, re-emits it only when the text changes, and re-emits it
+after compaction shadowed it. An empty projection clears the context
+explicitly; a collection failure publishes an unavailable notice with the error
+code. Superseded rule bodies remain in history until compaction: the adapter
+claims semantic supersession, not physical retirement.
+
+`delivery: "slot"` keeps the pre-D024 idiom for comparison and rollback. It
+follows the DSH `agent-instructions` injection: one durable user-role
+`<system-reminder>` in the session surface with a typed source, which D022
+reconciles against fresh collection and the visible surface at each entering
+step, and which D025 rewrites only when the projection identity changes.
 The slot is rewritten only when the projection identity changes — the target
 set, the convention paths per target and the declaration content — or when the
 visible text is no longer what the adapter last wrote (D025), so a target

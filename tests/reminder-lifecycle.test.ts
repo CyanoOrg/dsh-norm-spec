@@ -27,6 +27,7 @@ async function mountedSession(mode: string) {
   app.plugin(plugin, {
     launch: { command: process.execPath, args: [fixture, mode] },
     bridgeIdleTtlMs: 0,
+    delivery: "slot",
   });
   await setTimeout(300);
   const id = SessionId("reminder-" + mode);
@@ -124,6 +125,7 @@ test("D025 keeps the reminder for a target reorder and replaces it when the set 
   app.plugin(plugin, {
     launch: { command: process.execPath, args: [fixture, "ready"] },
     bridgeIdleTtlMs: 0,
+    delivery: "slot",
   });
   await setTimeout(300);
   const id = SessionId("reminder-reorder");

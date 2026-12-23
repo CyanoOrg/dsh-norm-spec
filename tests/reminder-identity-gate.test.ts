@@ -34,7 +34,7 @@ async function mounted(id: string, responder?: Responder, events: Parameters<typ
   app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
   app.plugin((await import("@deepseek-ai/dsh-tools")).default);
   app.plugin((await import("@deepseek-ai/dsh-skill")).default);
-  app.plugin(plugin, { launch: { command: process.execPath, args: [fixture, "ready"] }, bridgeIdleTtlMs: 0 });
+  app.plugin(plugin, { launch: { command: process.execPath, args: [fixture, "ready"] }, bridgeIdleTtlMs: 0, delivery: "slot" });
   const sessionId = SessionId(id);
   const header = {
     version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,

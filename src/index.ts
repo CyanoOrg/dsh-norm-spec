@@ -42,6 +42,7 @@ import { loadSkillRegistration } from "./skill-registration.ts";
 import { parseLayoutIndex } from "./layout-index.ts";
 import {
   parseMultiPromptContext,
+  renderContribution,
   renderMultiSystemReminder,
   type MultiPromptContextResult,
 } from "./multi-prompt-context.ts";
@@ -69,9 +70,24 @@ export const LAYOUT_SECTION_NAME = "dsh-norm-spec:layout-index";
 /** Tool-guidance band (100–199) so the map renders after tool docs. */
 export const LAYOUT_SECTION_ORDER = 150;
 
+/** Registry name of the adapter's runtime-context contribution (D024). */
+export const CONTRIBUTION_CONTEXT_NAME = "dsh-norm-spec:conventions";
+/** Contexts are joined in ascending order; the conventions precede tool guidance. */
+export const CONTRIBUTION_CONTEXT_ORDER = 90;
+
+/**
+ * `tail-snapshot` (D024): the current projection is a required runtime-context
+ * contribution that the host appends as a superseding durable snapshot near
+ * the request tail. `slot`: the pre-D024 single-slot reminder, retained for
+ * the fixture's comparison arm and for rollback.
+ */
+export type Delivery = "tail-snapshot" | "slot";
+
 export interface Config {
   /** Explicit launch for the bundled bridge; defaults to the packaged runtime. */
   launch?: BridgeLaunch;
+  /** Convention delivery mechanism (D024); defaults to `tail-snapshot`. */
+  delivery?: Delivery;
   /**
    * Idle TTL before a session/ambient bridge reaps itself (D019).
    * Defaults to 10 minutes; 0 disables recycling.
@@ -116,6 +132,8 @@ interface SessionState {
   lastProjection: string | undefined;
   /** Exact reminder text last written into the visible slot (D025). */
   lastReminderText: string | undefined;
+  /** Current convention contribution served to the host's runtime context (D024). */
+  contribution: string;
 }
 
 /**
@@ -154,6 +172,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         visitedTargets: new Set(["."]),
         lastProjection: undefined,
         lastReminderText: undefined,
+        contribution: "",
         scopeAgent: agent,
         layout: undefined,
         idleTimer: undefined,
@@ -175,6 +194,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   };
 
   const bridgeIdleTtlMs = config.bridgeIdleTtlMs ?? DEFAULT_BRIDGE_IDLE_TTL_MS;
+  const delivery: Delivery = config.delivery ?? "tail-snapshot";
 
   /** Arm (or re-arm) this state's idle-reap timer; slides on activity (D019). */
   const armIdleTimer = (state: SessionState): void => {
@@ -278,6 +298,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         visitedTargets: new Set(["."]),
         lastProjection: undefined,
         lastReminderText: undefined,
+        contribution: "",
         scopeAgent: undefined,
         layout: undefined,
         idleTimer: undefined,
@@ -343,6 +364,19 @@ export function apply(ctx: Context, config: Config = {}): void {
   const reminderTextOf = (message: UserMessage): string | undefined => {
     const first = message.content[0];
     return first?.type === "text" ? first.text : undefined;
+  };
+
+  /** Retire every owned slot left by the pre-D024 delivery (D024). */
+  const retireLegacySlots = (session: Session): void => {
+    for (const slot of conventionSlots(session)) {
+      session.append("user/message", createUserMessage({
+        content: [],
+        source: pluginReminderSource(PLUGIN_NAME, "notice", "Superseded .norm reminder"),
+      }), {
+        surfaceOp: replaceSurfaceOp(slot.seq),
+        sourceEventSeqs: [slot.seq],
+      });
+    }
   };
 
   /**
@@ -445,16 +479,23 @@ export function apply(ctx: Context, config: Config = {}): void {
     if (signal.aborted) return decision;
     const cwd = agent.session.header.cwd ?? process.cwd();
     const client = state.client;
+    const unavailableNotice = (failure: BridgeClientError): string =>
+      `.norm conventions unavailable [${failure.code}].`;
     const unavailable = (failure: BridgeClientError): PreStepDecision =>
       reconcileReminder(agent.session, state, decision, messages, createUserMessage({
-        content: [{ type: "text", text: `.norm conventions unavailable [${failure.code}].` }],
+        content: [{ type: "text", text: unavailableNotice(failure) }],
         source: pluginReminderSource(SOURCE_KIND, "notice", ".norm conventions unavailable"),
       }), "unavailable:" + failure.code);
     if (client === undefined || client.getStatus().state !== "ready") {
-      return unavailable(state.failure ?? new BridgeClientError(
+      const failure = state.failure ?? new BridgeClientError(
         "dsh-norm-spec/client/context-unavailable",
         "the verified bridge is not ready for convention collection",
-      ));
+      );
+      if (delivery === "tail-snapshot") {
+        state.contribution = unavailableNotice(failure);
+        return decision;
+      }
+      return unavailable(failure);
     }
     await refreshLayoutIndex(state, client, cwd, signal);
 
@@ -469,9 +510,24 @@ export function apply(ctx: Context, config: Config = {}): void {
       context = parseMultiPromptContext(value);
     } catch (error) {
       if (signal.aborted || error instanceof BridgeRequestCancelledError) return decision;
-      return unavailable(asBridgeError(error));
+      const failure = asBridgeError(error);
+      if (delivery === "tail-snapshot") {
+        state.contribution = unavailableNotice(failure);
+        return decision;
+      }
+      return unavailable(failure);
     }
     if (signal.aborted) return decision;
+
+    if (delivery === "tail-snapshot") {
+      // D024: the host materializes this contribution as a superseding snapshot
+      // near the request tail and re-emits it only when the text changes; an
+      // empty projection clears the context explicitly. Pre-D024 slots are
+      // retired once they are seen.
+      state.contribution = context.prompt === null ? "" : renderContribution(context);
+      retireLegacySlots(agent.session);
+      return decision;
+    }
 
     const message = context.prompt === null
       ? createUserMessage({
@@ -641,6 +697,17 @@ export function apply(ctx: Context, config: Config = {}): void {
       const scope = context.scope;
       if (scope === undefined) return "";
       return stateByScopeAgent.get(scope)?.layout?.text ?? "";
+    },
+  });
+
+  ctx.systemPrompt.context({
+    name: CONTRIBUTION_CONTEXT_NAME,
+    order: CONTRIBUTION_CONTEXT_ORDER,
+    required: true,
+    text: (context: AssembleContext): string => {
+      const scope = context.scope;
+      if (scope === undefined) return "";
+      return stateByScopeAgent.get(scope)?.contribution ?? "";
     },
   });
 

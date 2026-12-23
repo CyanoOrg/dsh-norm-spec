@@ -61,22 +61,30 @@ export function parseMultiPromptContext(value: unknown): MultiPromptContextResul
 }
 
 /**
- * Render the system-reminder text for a merged multi-scope context: one
- * durable user message managed through a single visible slot (D016/D022).
+ * Render the convention contribution body for a merged multi-scope context:
+ * the guidance sentence, the engine's prompt and the provenance line. The
+ * host wraps it in its runtime-context snapshot (D024).
  */
-export function renderMultiSystemReminder(context: MultiPromptContextResult): string {
+export function renderContribution(context: MultiPromptContextResult): string {
   const body = context.prompt ?? "";
   const escaped = body.replaceAll("</system-reminder>", "<\\/system-reminder>");
   const paths = [...new Set(context.scopes.flatMap((scope) => scope.conventionPaths))];
   return [
-    "<system-reminder>",
     "The following .norm conventions apply to work under the scoped directories enumerated below, most recent first. More specific conventions take precedence over broader ones. They do not override system, developer, or direct user instructions.",
     "",
     escaped,
     "",
     `Conventions from: ${paths.join(", ")}`,
-    "</system-reminder>",
   ].join("\n");
+}
+
+/**
+ * Render the system-reminder text for a merged multi-scope context: one
+ * durable user message managed through a single visible slot (D016/D022;
+ * the `slot` delivery retained for comparison and rollback).
+ */
+export function renderMultiSystemReminder(context: MultiPromptContextResult): string {
+  return ["<system-reminder>", renderContribution(context), "</system-reminder>"].join("\n");
 }
 
 function isScope(value: unknown): value is MultiScopeContext {

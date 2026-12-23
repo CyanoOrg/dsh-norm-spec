@@ -13,11 +13,15 @@
  * (scripts/build-local-runtime.sh). DSH_BIN selects the host binary (default
  * dsh). DSH_E2E_ROUTE selects the wire route: `native` (dsh-llm-deepseek,
  * /v1/messages, default) or `openai` (dsh-llm-pi-ai, /chat/completions).
- * DSH_E2E_TRACE_DIR keeps the sanitized traces (synthetic workspace content
- * only); by default they are removed. The suite asserts the D025 gate (G2): a
- * target reorder alone adds no replacement and keeps the prefix. The pre-D025
- * arm S baseline is recorded in docs/planning/request-delivery-execution-plan.md;
- * later arms plug in through the same script.
+ * DSH_E2E_DELIVERY selects the adapter's delivery mechanism (D024):
+ * §tail-snapshot§ (default) or §slot§ (the pre-D024 single slot). A third arm,
+ * §growth§, reads a directory with its own .norm so the projection genuinely
+ * changes. DSH_E2E_TRACE_DIR keeps the sanitized traces (synthetic workspace
+ * content only); by default they are removed. The suite asserts, per delivery:
+ * D025 (G2) — a target reorder adds no replacement and keeps the prefix; and for
+ * §tail-snapshot§ D024 (G3) — a declaration change is delivered by a superseding
+ * tail snapshot that keeps at least 99.5% of the prefix. The pre-D025 arm S
+ * baseline is recorded in docs/planning/request-delivery-execution-plan.md.
  */
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
@@ -34,9 +38,11 @@ assert.ok(bridge && bridge.startsWith("/"), "DSH_NORM_BRIDGE must be an absolute
 assert.ok(payload && payload.startsWith("/"), "DSH_NORM_PAYLOAD must be an absolute payload path");
 const route = process.env.DSH_E2E_ROUTE ?? "native";
 assert.ok(route === "native" || route === "openai", "DSH_E2E_ROUTE must be native or openai");
+const delivery = process.env.DSH_E2E_DELIVERY ?? "tail-snapshot";
+assert.ok(delivery === "tail-snapshot" || delivery === "slot", "DSH_E2E_DELIVERY must be tail-snapshot or slot");
 const plugin = fileURLToPath(new URL("../src/index.ts", import.meta.url));
 const WARM_FILES = 18;
-const MARK = { root: "PREFIX_ROOT_BODY", A: "PREFIX_A_BODY", B: "PREFIX_B_BODY" };
+const MARK = { root: "PREFIX_ROOT_BODY", A: "PREFIX_A_BODY", B: "PREFIX_B_BODY", C: "PREFIX_C_BODY" };
 
 const normFile = (layer, description, title, body) => [
   "---", "metadata:", "  layer: " + layer, "  profile: " + layer, "  scope: ./", '  version: "1.0"',
@@ -95,12 +101,14 @@ async function runArm(arm, scratch) {
           systemBytes: input.system === undefined ? null : Buffer.byteLength(typeof input.system === "string" ? input.system : JSON.stringify(input.system)),
           toolsBytes: Buffer.byteLength(JSON.stringify(input.tools)),
           normBlocks: count(messages, "DSH_NORM_SPEC_CONTEXT"),
-          root: count(messages, MARK.root), A: count(messages, MARK.A), B: count(messages, MARK.B),
+          root: count(messages, MARK.root), A: count(messages, MARK.A), B: count(messages, MARK.B), C: count(messages, MARK.C),
           serialized: messages, // stripped from the report after the arm
         });
         if (index === 0) toolInput = { file_path: "B/note.md" };
         else if (index <= WARM_FILES) toolInput = { file_path: "A/file-" + String(index - 1).padStart(2, "0") + ".md" };
-        else if (index === WARM_FILES + 1) toolInput = { file_path: arm === "switch" ? "B/note.md" : "A/file-00.md" };
+        else if (index === WARM_FILES + 1) {
+          toolInput = { file_path: arm === "switch" ? "B/note.md" : arm === "growth" ? "C/note.md" : "A/file-00.md" };
+        }
       }
       response.writeHead(200, { "content-type": "text/event-stream" });
       response.end(modelReply(toolInput, index, openAi));
@@ -114,10 +122,13 @@ async function runArm(arm, scratch) {
     await mkdir(profile, { recursive: true });
     await mkdir(join(project, "A"), { recursive: true });
     await mkdir(join(project, "B"), { recursive: true });
+    await mkdir(join(project, "C"), { recursive: true });
     await writeFile(join(project, ".norm"), normFile("root", "Prefix fixture root", "Root", MARK.root));
     await writeFile(join(project, "A", ".norm"), normFile("module", "Prefix fixture A", "A", MARK.A));
     await writeFile(join(project, "B", ".norm"), normFile("module", "Prefix fixture B", "B", MARK.B));
     await writeFile(join(project, "B", "note.md"), "# B note\nRead me.\n");
+    await writeFile(join(project, "C", ".norm"), normFile("module", "Prefix fixture C", "C", MARK.C));
+    await writeFile(join(project, "C", "note.md"), "# C note\nRead me.\n");
     for (let i = 0; i < WARM_FILES; i += 1) {
       const head = "chunk " + i + " ";
       await writeFile(join(project, "A", "file-" + String(i).padStart(2, "0") + ".md"), "# File " + i + "\n" + head.repeat(Math.ceil(9728 / head.length)).slice(0, 9728) + "\n");
@@ -130,6 +141,7 @@ async function runArm(arm, scratch) {
       "      name: " + JSON.stringify(plugin),
       "      config:",
       "        launch: " + JSON.stringify({ command: bridge, args: ["serve", "--payload", payload] }),
+      "        delivery: " + JSON.stringify(delivery),
     ];
     if (route === "native") {
       patch.push("- id: llm-deepseek", "  config:", "    baseUrl: " + endpoint, "    thinking: disabled",
@@ -169,12 +181,17 @@ async function readSession(home) {
   const text = spawnSync("zstd", ["-dc", files[0]], { encoding: "utf8", maxBuffer: 1 << 28 }).stdout;
   const events = text.split("\n").filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
   const headerReasons = [];
-  let replacements = 0, appends = 0, unavailable = 0;
+  let replacements = 0, appends = 0, unavailable = 0, snapshots = 0, snapshotBytes = 0;
   for (const event of events) {
     if (event.type === "request/header") headerReasons.push(event.data?.header?.reason ?? event.data?.reason ?? null);
     if (event.type === "user/message") {
       const body = (event.data?.content ?? []).map((part) => part.text ?? "").join("");
-      if (body.includes("DSH_NORM_SPEC_CONTEXT")) {
+      const kind = event.data?.source?.kind;
+      if (kind === "runtime-context" && body.includes("DSH_NORM_SPEC_CONTEXT") && event.surfaceOp === "append") {
+        snapshots += 1;
+        snapshotBytes += Buffer.byteLength(body);
+      }
+      if (body.includes("DSH_NORM_SPEC_CONTEXT") && kind !== "runtime-context") {
         const op = event.surfaceOp;
         if (op === "append") appends += 1;
         else if (op && typeof op === "object" && op.op === "replace") replacements += 1;
@@ -182,7 +199,7 @@ async function readSession(home) {
       if (body.includes("conventions unavailable")) unavailable += 1;
     }
   }
-  return { file: files[0].replace(home, "~"), events: events.length, headerReasons, seriesHeaders: headerReasons.filter((r) => r === "series").length, replacements, appends, unavailable };
+  return { file: files[0].replace(home, "~"), events: events.length, headerReasons, seriesHeaders: headerReasons.filter((r) => r === "series").length, replacements, appends, unavailable, snapshots, snapshotBytes };
 }
 
 const scratch = await mkdtemp(join(tmpdir(), "dsh-norm-prefix-"));
@@ -190,18 +207,25 @@ try {
   const host = (spawnSync(process.env.DSH_BIN ?? "dsh", ["--version"], { encoding: "utf8" }).stdout ?? "").trim();
   const control = await runArm("control", scratch);
   const switchArm = await runArm("switch", scratch);
-  const report = { host, route, arm: "S", warmFiles: WARM_FILES, control, switch: switchArm };
+  const growth = await runArm("growth", scratch);
+  const report = { host, route, delivery, warmFiles: WARM_FILES, control, switch: switchArm, growth };
   // The closing request follows the final read's tool result; the target update lands at tools/result, so a reorder's effect (replacement and prefix break before D025) appears there.
   const last = (arm) => arm.records[arm.records.length - 1];
   const table = (arm) => arm.records.map((r) => [r.i, r.bytes, r.prefixBytes, r.prefixShare === null ? "-" : (r.prefixShare * 100).toFixed(2) + "%", r.normBlocks, r.root, r.A, r.B, r.systemBytes, r.toolsBytes]);
   console.log("request | bytes | common prefix with previous | share | norm blocks | root A B markers | system bytes | tools bytes");
-  for (const [name, arm] of [["control", control], ["switch", switchArm]]) {
+  for (const [name, arm] of [["control", control], ["switch", switchArm], ["growth", growth]]) {
     console.log("== " + name + " ==");
     for (const row of table(arm)) console.log(row.join(" | "));
     console.log("session: " + JSON.stringify(arm.session));
   }
   const c = last(control), s = last(switchArm);
-  console.log(JSON.stringify({ controlClosing: { bytes: c.bytes, prefixBytes: c.prefixBytes, share: c.prefixShare }, switchClosing: { bytes: s.bytes, prefixBytes: s.prefixBytes, share: s.prefixShare }, controlReplacements: control.session.replacements, switchReplacements: switchArm.session.replacements, controlSeries: control.session.seriesHeaders, switchSeries: switchArm.session.seriesHeaders }));
+  const g = last(growth);
+  console.log(JSON.stringify({
+    controlClosing: { bytes: c.bytes, prefixBytes: c.prefixBytes, share: c.prefixShare },
+    switchClosing: { bytes: s.bytes, prefixBytes: s.prefixBytes, share: s.prefixShare },
+    growthClosing: { bytes: g.bytes, prefixBytes: g.prefixBytes, share: g.prefixShare, carriesC: g.C },
+    sessions: { control: control.session, switch: switchArm.session, growth: growth.session },
+  }));
   if (process.env.DSH_E2E_TRACE_DIR) {
     await mkdir(process.env.DSH_E2E_TRACE_DIR, { recursive: true });
     await writeFile(join(process.env.DSH_E2E_TRACE_DIR, "prefix-report-" + route + ".json"), JSON.stringify(report, null, 2));
@@ -213,11 +237,25 @@ try {
   // stays recorded in docs/planning/request-delivery-execution-plan.md.
   assert.ok(c.prefixShare >= 0.99, "control arm should keep the message prefix on an unchanged target order");
   assert.ok(s.prefixShare >= 0.99, "switch arm keeps the message prefix when only the target order changes (D025)");
-  assert.equal(control.session.replacements, 2, "the control replaces exactly twice: the first target-set change only");
+  if (delivery === "slot") assert.equal(control.session.replacements, 2, "the control replaces exactly twice: the first target-set change only");
   assert.equal(switchArm.session.replacements, control.session.replacements, "a target reorder adds no reminder replacement");
   assert.equal(switchArm.session.seriesHeaders, control.session.seriesHeaders, "a target reorder adds no series header");
-  assert.equal(s.B, 1, "the switched request carries B's rules");
-  console.log("Prefix fixture passed: control and switch keep their prefixes; a target reorder adds no replacement (D025 on " + host + ", route " + route + ").");
+  // The slot carries B once; a superseded snapshot keeps earlier copies visible until compaction.
+  assert.ok(delivery === "slot" ? s.B === 1 : s.B >= 1, "the switched request carries B's rules");
+  if (delivery === "slot") {
+    // Pre-D024 delivery: a declaration change still replaces the early slot.
+    assert.ok(g.prefixShare < 0.10, "slot delivery breaks the prefix when declarations change");
+    assert.equal(growth.session.replacements, control.session.replacements + 1, "slot delivery adds one replacement for the growth arm");
+    assert.equal(g.C, 1, "the growth request carries C's rules");
+  } else {
+    // D024 (G3): the change is a superseding tail snapshot.
+    assert.ok(g.prefixShare >= 0.995, "tail-snapshot delivery keeps at least 99.5% of the prefix when declarations change");
+    assert.equal(growth.session.replacements + growth.session.appends, 0, "tail-snapshot delivery never writes an owned slot");
+    assert.equal(control.session.replacements + control.session.appends, 0, "no owned slot in the control either");
+    assert.ok(growth.session.snapshots >= control.session.snapshots + 1, "the growth arm appends one more runtime-context snapshot");
+    assert.equal(g.C, 1, "the growth request carries C's rules");
+  }
+  console.log("Prefix fixture passed on " + host + ", route " + route + ", delivery " + delivery + ": reorder adds no replacement; " + (delivery === "slot" ? "slot delivery breaks the prefix on a declaration change" : "a declaration change is a superseding tail snapshot that keeps the prefix") + ".");
 } finally {
   if (!process.env.DSH_E2E_TRACE_DIR) await rm(scratch, { recursive: true, force: true });
   else console.log("scratch kept: " + scratch);

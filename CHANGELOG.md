@@ -7,6 +7,17 @@ preparation.
 
 ### Changed
 
+- Convention delivery defaults to a superseding tail snapshot (D024). The
+  adapter publishes the current projection as a required runtime-context
+  contribution; the host appends it as a durable snapshot near the request
+  tail and re-emits it only when the text changes, so a declaration change no
+  longer replaces an early reminder and no longer breaks the cached prefix. An
+  empty collection clears the context explicitly and an unavailable bridge
+  publishes an explicit notice; reminders left by earlier versions are retired
+  once. Superseded rule bodies stay in history until compaction (semantic
+  supersession, not physical retirement). `delivery: "slot"` keeps the
+  pre-D024 single-slot delivery for comparison and rollback.
+
 - Convention reminders are replaced only when the projection identity — the
   target set, the convention paths per target and the declaration content —
   changes, or when the visible reminder is no longer the text the adapter

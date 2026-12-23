@@ -266,23 +266,31 @@ first, then the adapters' deliberate pin bumps.
 
 ### WP3 — Prefix-stable delivery (3–5 days; depends on WP2)
 
-- [ ] Compare the arms on the WP1 fixture and record the evidence:
+- [x] Compare the arms on the WP1 fixture and record the evidence:
       S (shipped slot, control), T1 (complete superseding snapshot at the
       tail on every change), T2 (stable declaration block plus a tail
       mapping, where the host can change the block without a prefix break),
       R (a request-scoped contribution, evaluation only if the host offers
-      one).
-- [ ] Implement the accepted arm: snapshot emission, empty/unavailable
-      snapshots, compaction and resume reconciliation, and the layout
-      section unchanged. Register the contribution with `required: true`,
-      and locate it through the context registry for D022's reconciliation
-      because the host owns the snapshot's source. Use existing session
-      event types only (D003).
+      one). (Done 2026-12-24 for S and T1 on both routes; see the evidence
+      log. T2 is not pursued: its stable block would still change on every
+      declaration change and re-baseline the system prompt on new series,
+      while T1 already keeps the prefix with bounded growth; R stays with
+      the candidate host contract.)
+- [x] Implement the accepted arm (T1): the contribution is a required
+      runtime-context section evaluated per session through the assembly
+      scope; the adapter updates it at each entering pre-step and never
+      writes a reminder slot; pre-D024 slots are retired once; empty and
+      unavailable states are explicit. Existing session event types only
+      (D003); the host owns the snapshot's source. (Done 2026-12-24;
+      `delivery: "slot"` retains the previous mechanism for comparison.)
 - [ ] Measure per arm: common prefix bytes, series headers, correct current
       rules, history growth per 1,000 steps, the uncached cost of each
       host-triggered re-emission, T2's route dependence (append versus
       node-0 re-baseline), retention of superseded text in compaction
       summaries, and the dual-session isolation case from the layout plan.
+      (Partly done 2026-12-24: prefix, series headers, current rules, slot
+      writes and snapshot growth per session for S and T1; compaction
+      retention and per-1,000-step growth await WP4's lifecycle fixture.)
 - [ ] Keep the [lifecycle regression](reminder-lifecycle-plan.md#request-level-acceptance)
       cases green; add the 2026-12-23 evidence to the cache study follow-up.
       The new contribution keeps the `DSH_NORM_SPEC_CONTEXT` marker, or the
@@ -292,7 +300,10 @@ first, then the adapters' deliberate pin bumps.
       least 99.5% of the previous request on both loopback routes, no
       series header is attributable to a target-only switch, the current
       rules are complete and correct, and D022's cases pass. Physical
-      retirement is reported, not claimed.
+      retirement is reported, not claimed. (Met 2026-12-24 for T1: the
+      switch and the declaration-change arm keep 99.998% on both routes, no
+      owned slot is written, series headers stay at one, and the D022
+      cases pass on the retained `slot` delivery.)
 
 ### WP4 — Scope lifecycle (3–5 days; depends on WP3)
 
@@ -401,3 +412,13 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
   54,080, switch 51,594 / 51,615 (100.00%); replacements 2 / 2 and series
   headers 2 / 2 in both arms. The earlier one-byte replacement at the third
   request was a shared-convention full/reference drift and is gone as well.
+- 2026-12-24 (D024, T1 on DSH `0.2.2-rc.5`): with `tail-snapshot` delivery
+  the closing request keeps 53,095 / 53,095 bytes (native) and 55,772 /
+  55,772 (pi-ai) of the previous prefix in the switch arm and in a new
+  `growth` arm that reads a directory with its own `.norm`; no owned slot is
+  written in any arm and the series headers stay at one. History growth in
+  the fixture: three runtime-context snapshots (6.3 kB) in the control, four
+  (8.6–8.9 kB) in the switch and growth arms. The retained `slot` delivery
+  breaks the growth arm at 691 / 48,944 bytes (native) and 4,026 / 51,617
+  (pi-ai) with one extra replacement and series header, which is the
+  pre-D024 behavior.
