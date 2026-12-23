@@ -367,8 +367,12 @@ first, then the adapters' deliberate pin bumps.
 
 - [ ] CHANGELOG entries under `[Unreleased]` landed with each `feat:`/`fix:`
       commit; independent written review of the candidate.
-- [ ] Release preparation on a single identity branch per the Release SOP;
-      `0.4.0-rc.1` under the `beta` dist-tag after the maintainer
+- [x] Release preparation on a single identity branch per the Release SOP
+      (`chore/promote-0.4.0-rc.1`, 2026-12-24: a first cut stacked on the
+      feature pull requests #46–#50, carrying D024–D027 only — the WP4
+      proposals are not implemented — and to be re-cut from `main` with the
+      nine checks re-run once they land). Publication —
+      `0.4.0-rc.1` under the `beta` dist-tag — waits for the maintainer
       checkpoint; `latest` moves only with the stable promotion.
 - [ ] Soak criteria (decided before publication): at least seven days and
       two coordinator sessions on the RC; the analyzer's post-switch

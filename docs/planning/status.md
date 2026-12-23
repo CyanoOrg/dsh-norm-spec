@@ -2,6 +2,15 @@
 
 ## Resume here
 
+- `0.4.0-rc.1` is prepared on `chore/promote-0.4.0-rc.1` (2026-12-24) as a
+  first cut stacked on #46 (D025), #47 (D024), #48 (D026), #49 (D027) and #50
+  (WP4 proposals): it must not be fast-forwarded to `main` or retargeted to
+  `main` before those land; afterwards it is re-cut from `main` and the nine
+  strict checks re-run on the new head. Versions bumped across the eight sites,
+  `[Unreleased]` promoted, local gates green. The SOP's publication steps
+  (PR to `main`, signed tag, candidates, `npm publish --tag beta`, P4, GitHub
+  Pre-release) are the maintainer's checkpoints and have not run. `0.3.0-rc.1`
+  remains the published release candidate; `0.2.5` the stable line.
 - Stage: **0.3.0-rc.1 shipped** (2026-12-05) under the `beta` dist-tag.
   Full arc: WS3 PR #38 ff-merged `68f045d` (independent review
   PASS-with-findings, incorporated); promotion PR #39 ff-merged `8fba326`;

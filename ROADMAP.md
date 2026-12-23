@@ -94,14 +94,23 @@ for distinct normalized targets (D023); the upstream pin moves to norm-spec
 `v0.2.0-rc.1`. Stable `0.3.0` follows the RC soak; `0.2.5` remains the
 published stable line meanwhile.
 
-## 0.4 — Prefix-stable convention delivery (planned)
+## 0.4 — Prefix-stable convention delivery
+
+Release candidate `0.4.0-rc.1` prepared 2026-12-24 on
+`chore/promote-0.4.0-rc.1` as a first cut stacked on the feature pull
+requests, to be re-cut from `main` once they land: prefix-stable
+tail-snapshot delivery (D024), projection-identity gating (D025),
+stale-target re-resolution (D026), and the host window through the newest
+verified `0.3.0-rc` release (D027). Scope completion retirement and
+first-write preparation remain proposals and are not part of this candidate.
+Publication under the `beta` dist-tag is the maintainer's checkpoint.
 
 Goal: stop convention delivery from invalidating the cached request prefix
 on target changes while keeping D022 retirement and the D023 batch path.
 Decisions D024–D027 were recorded on 2026-12-23 (tail-snapshot delivery,
 deterministic projection, stale-target re-resolution, and the host window
-through the newest verified 0.3.0-rc amending D021); work starts with the
-WP1 measurement harness.
+through the newest verified 0.3.0-rc amending D021); their implementation is
+in the 0.4.0-rc.1 candidate above.
 [Execution plan](docs/planning/request-delivery-execution-plan.md)
 
 ## Beyond

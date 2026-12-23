@@ -5,6 +5,8 @@ preparation.
 
 ## [Unreleased]
 
+## [0.4.0-rc.1] - 2026-12-24
+
 ### Changed
 
 - Supported DSH host window through the newest verified `0.3.0-rc` release
@@ -40,7 +42,6 @@ preparation.
   once. Superseded rule bodies stay in history until compaction (semantic
   supersession, not physical retirement). `delivery: "slot"` keeps the
   pre-D024 single-slot delivery for comparison and rollback.
-
 - Convention reminders are replaced only when the projection identity — the
   target set, the convention paths per target and the declaration content —
   changes, or when the visible reminder is no longer the text the adapter

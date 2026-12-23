@@ -20,8 +20,11 @@ intentionally hybrid:
 ## Current state
 
 Version `0.2.5` is the published stable release; `0.3.0-rc.1` is the
-release candidate published under the `beta` dist-tag (2026-12-05; WS3,
-D023). Convention delivery defaults to a superseding tail snapshot (D024,
+published release candidate under the `beta` dist-tag (2026-12-05; WS3,
+D023). `0.4.0-rc.1` is prepared on `chore/promote-0.4.0-rc.1` (D024–D027)
+and not yet published; that branch is stacked on the feature pull requests
+and is re-cut from `main` once they land. Publication is the maintainer's
+checkpoint. Convention delivery defaults to a superseding tail snapshot (D024,
 D025): a required runtime-context contribution that the host re-emits
 only when the order-insensitive projection changes; `delivery: "slot"`
 keeps the D022 single-slot reminder. The family-SDK
