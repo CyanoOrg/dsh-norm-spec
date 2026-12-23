@@ -218,22 +218,26 @@ first, then the adapters' deliberate pin bumps.
       (Done 2026-12-23 with the maintainer's approval: exact pin
       `0.3.0-rc.1` from `8fba326`, platform package `aarch64-apple-darwin`
       `0.3.0-rc.1`; the plugin remains deselected in the profile patch.)
-- [ ] Recreate the 2026-12-17 fixtures as test-owned scripts
-      (`scripts/dsh-e2e-prefix.mjs`): synthetic workspace with root,
-      sibling and nested rules; isolated headless profile; recording
-      loopback provider on both routes; pinned host, adapter, model options
-      and tool list; retained sanitized traces.
+- [x] Recreate the 2026-12-17 fixtures as test-owned scripts
+      (`scripts/dsh-e2e-prefix.mjs`): synthetic workspace with root and
+      sibling rules (the nested-override case arrives with WP3's arms);
+      isolated headless profile; recording loopback provider on both
+      routes; pinned host, adapter, model options and tool list; retained
+      sanitized traces. (Done 2026-12-24.)
 - [x] Add `scripts/analyze-session-usage.mjs`: read-only, aggregate-only,
       with the classification above documented in its header. (Done
       2026-12-23 on this branch; the table above is its output on the
       recorded corpus.)
-- [ ] Record the baseline on DSH `0.2.2-rc.5` in this plan's evidence log:
+- [x] Record the baseline on DSH `0.2.2-rc.5` in this plan's evidence log:
       common message prefix on a target-only switch, series headers, and
-      the replacement counts per fixture arm.
+      the replacement counts per fixture arm. (Done 2026-12-24; see the
+      evidence log.)
 - Gate G1: the fixture reproduces the 2026-12-17 shape (switch arm loses
       the prefix, control arm keeps it), and the committed analyzer
       reproduces the table above within 1% on the frozen corpus (the file
-      list and cut-off in the evidence log), not on the live store.
+      list and cut-off in the evidence log), not on the live store. (Met
+      2026-12-24 on both routes; the table is the committed analyzer's own
+      output on that corpus.)
 
 ### WP2 — Deterministic projection (1–2 days; depends on WP1)
 
@@ -367,3 +371,14 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
   D027 wording aligned. Corpus file list: 3,986 v4 sessions, frozen at
   2026-12-24T00:06+08:00; aggregates kept under the maintainer's records
   directory, outside the repository.
+- 2026-12-24: `scripts/dsh-e2e-prefix.mjs` on DSH `0.2.2-rc.5`, arm S (the
+  `main` adapter source, bridge pinned to norm-spec `0.2.0-rc.1`). Native
+  route (`dsh-llm-deepseek`, `/v1/messages`): control closing request
+  48,964 / 51,464 bytes of common prefix (100.00%), switch 700 / 48,944
+  (1.43%). pi-ai route (`dsh-llm-pi-ai`, `/chat/completions`): control
+  51,615 / 54,080 (100.00%), switch 4,012 / 51,615 (7.78%; the short
+  fixture keeps a few kB of fixed head before the slot). Each arm records
+  two replacements and two series headers in the control and three and
+  three in the switch; the switch's replacement lands in the request after
+  the final read's tool result, which is the first-write timing gap in
+  miniature. Traces are synthetic and stay under `.local-runtime/`.
