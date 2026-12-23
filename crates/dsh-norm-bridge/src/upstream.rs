@@ -1130,15 +1130,24 @@ fn parse_stdout<T: DeserializeOwned>(output: &Output, operation: &str) -> Result
     })
 }
 
+/// Stable code for an upstream path failure: the requested target does not
+/// exist (D026 lets the adapter drop a vanished discovery hint and re-issue).
+pub(crate) const UPSTREAM_TARGET_NOT_FOUND: &str = "dsh-norm-spec/upstream/target-not-found";
+
 fn upstream_command_error(operation: &str, output: &Output) -> UpstreamError {
     match serde_json::from_slice::<NormErrorResponse>(&output.stdout) {
-        Ok(response) if response.api_version == NORM_ERROR_API => UpstreamError::new(
-            "dsh-norm-spec/upstream/command-failed",
-            format!(
+        Ok(response) if response.api_version == NORM_ERROR_API => {
+            let message = format!(
                 "norm-spec {operation} failed with {}: {}",
                 response.error.code, response.error.message
-            ),
-        ),
+            );
+            if response.error.code == "norm/path/not-found" {
+                let mut error = UpstreamError::new(UPSTREAM_TARGET_NOT_FOUND, message);
+                error.path = response.error.path;
+                return error;
+            }
+            UpstreamError::new("dsh-norm-spec/upstream/command-failed", message)
+        }
         Ok(_) | Err(_) => UpstreamError::new(
             "dsh-norm-spec/upstream/command-failed",
             format!("norm-spec {operation} failed without a valid error envelope"),
@@ -1332,6 +1341,31 @@ mod tests {
             frontmatter: None,
             body: None,
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn upstream_path_failure_keeps_the_target_for_the_adapter() {
+        use crate::upstream::{UPSTREAM_TARGET_NOT_FOUND, upstream_command_error};
+        use std::os::unix::process::ExitStatusExt;
+        let stdout = br#"{"apiVersion":"norm-spec/error/v1","command":"collect","error":{"code":"norm/path/not-found","message":"The collection target is unavailable","path":"gone"}}"#;
+        let output = std::process::Output {
+            status: std::process::ExitStatus::from_raw(1),
+            stdout: stdout.to_vec(),
+            stderr: Vec::new(),
+        };
+        let error = upstream_command_error("collect", &output);
+        assert_eq!(error.code(), UPSTREAM_TARGET_NOT_FOUND);
+        assert_eq!(error.path(), Some("gone"));
+        let stdout = br#"{"apiVersion":"norm-spec/error/v1","command":"collect","error":{"code":"norm/usage/target-limit","message":"too many targets","path":null}}"#;
+        let output = std::process::Output {
+            status: std::process::ExitStatus::from_raw(1),
+            stdout: stdout.to_vec(),
+            stderr: Vec::new(),
+        };
+        let error = upstream_command_error("collect", &output);
+        assert_eq!(error.code(), "dsh-norm-spec/upstream/command-failed");
+        assert_eq!(error.path(), None);
     }
 
     #[test]
