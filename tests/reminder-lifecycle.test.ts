@@ -116,6 +116,61 @@ test("D022 replaces a persisted instruction when the bridge cannot start", async
   }
 });
 
+test("D025 keeps the reminder for a target reorder and replaces it when the set changes", async () => {
+  const app = new Context();
+  app.plugin((await import("@deepseek-ai/dsh-system-prompt")).default);
+  app.plugin((await import("@deepseek-ai/dsh-tools")).default);
+  app.plugin((await import("@deepseek-ai/dsh-skill")).default);
+  app.plugin(plugin, {
+    launch: { command: process.execPath, args: [fixture, "ready"] },
+    bridgeIdleTtlMs: 0,
+  });
+  await setTimeout(300);
+  const id = SessionId("reminder-reorder");
+  const header = {
+    version: SESSION_FORMAT_VERSION, id, createdAt: Date.now(), cwd: tmpdir(), isSeeded: false,
+  } as unknown as SessionHeader;
+  const session = Session.create(id, [], header);
+  const agent = { session } as unknown as Agent;
+  const step = async (index: number) => {
+    const decision = await agentEvents(app, agent).waterfall(
+      "agent/pre-step",
+      { messages: [], turn: 1, step: index, signal: new AbortController().signal, modelSelection: { provider: "stub", model: "stub" } },
+      () => Promise.resolve({ kind: "enter" as const, messages: [] }),
+    );
+    assert.equal(decision.kind, "enter");
+    for (const message of decision.messages) session.append("user/message", message, { surfaceOp: "append" });
+  };
+  const read = (file_path: string) => app.emit("tools/result",
+    { agent, name: "read", arguments: { file_path } } as never, { isError: false } as never);
+  const markers = () => hostSessionEvents(session).filter((event) => event.type === "user/message" && JSON.stringify(event.data).includes(ruleMarker));
+  const visibleText = () => {
+    const visible = visibleMessages(session).find((event) => JSON.stringify(event.data).includes(ruleMarker));
+    assert.ok(visible);
+    return JSON.stringify(visible.data);
+  };
+  try {
+    await step(1);
+    assert.match(visibleText(), /targets=\./);
+    read("docs/guide.md");
+    await step(2);
+    assert.match(visibleText(), /targets=docs,\./);
+    assert.equal(markers().length, 2);
+    // Reading the root again only reorders the recency set: same targets, same declarations.
+    read("README.md");
+    await step(3);
+    assert.match(visibleText(), /targets=docs,\./, "the visible reminder keeps its last emitted order");
+    assert.equal(markers().length, 2, "a reorder alone does not replace the reminder");
+    read("src/main.ts");
+    await step(4);
+    assert.match(visibleText(), /targets=src,\.,docs/);
+    assert.equal(markers().length, 3, "a target set change replaces the reminder");
+  } finally {
+    agentEvents(app, agent).emit("agent/disposed", {});
+    await (app as { dispose?: () => Promise<unknown> }).dispose?.();
+  }
+});
+
 test("D022 leaves the slot untouched when collection finishes after abort", async (t) => {
   const { session, step, dispose } = await mountedSession("ready");
   try {

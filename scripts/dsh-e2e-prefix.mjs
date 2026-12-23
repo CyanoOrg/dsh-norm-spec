@@ -14,8 +14,10 @@
  * dsh). DSH_E2E_ROUTE selects the wire route: `native` (dsh-llm-deepseek,
  * /v1/messages, default) or `openai` (dsh-llm-pi-ai, /chat/completions).
  * DSH_E2E_TRACE_DIR keeps the sanitized traces (synthetic workspace content
- * only); by default they are removed. This suite measures the shipped delivery
- * (arm S); later arms plug in through the same script.
+ * only); by default they are removed. The suite asserts the D025 gate (G2): a
+ * target reorder alone adds no replacement and keeps the prefix. The pre-D025
+ * arm S baseline is recorded in docs/planning/request-delivery-execution-plan.md;
+ * later arms plug in through the same script.
  */
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
@@ -205,14 +207,16 @@ try {
     await writeFile(join(process.env.DSH_E2E_TRACE_DIR, "prefix-report-" + route + ".json"), JSON.stringify(report, null, 2));
     console.log("traces: " + process.env.DSH_E2E_TRACE_DIR);
   }
-  // Shipped-delivery (arm S) baseline shape: the control keeps its prefix; the switch breaks it after a replacement.
+  // D025 gate (G2): the switch changes only the target recency order, so both arms keep
+  // their prefix and the switch adds neither a replacement nor a series header. The
+  // pre-D025 arm S baseline (switch broken at the reminder slot after one replacement)
+  // stays recorded in docs/planning/request-delivery-execution-plan.md.
   assert.ok(c.prefixShare >= 0.99, "control arm should keep the message prefix on an unchanged target order");
-  // In this short fixture the fixed head before the reminder slot is a few kB of about 50 kB,
-  // so a broken prefix still shares up to about 10%; long sessions lose almost everything.
-  assert.ok(s.prefixShare < 0.10, "switch arm is expected to break the prefix at the reminder slot on the shipped delivery (arm S)");
-  assert.equal(switchArm.session.replacements, control.session.replacements + 1, "the switch adds exactly one reminder replacement");
+  assert.ok(s.prefixShare >= 0.99, "switch arm keeps the message prefix when only the target order changes (D025)");
+  assert.equal(switchArm.session.replacements, control.session.replacements, "a target reorder adds no reminder replacement");
+  assert.equal(switchArm.session.seriesHeaders, control.session.seriesHeaders, "a target reorder adds no series header");
   assert.equal(s.B, 1, "the switched request carries B's rules");
-  console.log("Prefix fixture passed: control prefix kept, switch prefix broken by one replacement (arm S on " + host + ", route " + route + ").");
+  console.log("Prefix fixture passed: control and switch keep their prefixes; a target reorder adds no replacement (D025 on " + host + ", route " + route + ").");
 } finally {
   if (!process.env.DSH_E2E_TRACE_DIR) await rm(scratch, { recursive: true, force: true });
   else console.log("scratch kept: " + scratch);

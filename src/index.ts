@@ -45,6 +45,7 @@ import {
   renderMultiSystemReminder,
   type MultiPromptContextResult,
 } from "./multi-prompt-context.ts";
+import { projectionIdentity } from "./projection-identity.ts";
 import { projectConventionTarget, pushTarget } from "./target-tracking.ts";
 import {
   hostSessionEvents,
@@ -111,6 +112,10 @@ interface SessionState {
   idleLeases: number;
   /** Queued-but-not-settled validation-tail items (D019). */
   idleQueued: number;
+  /** Identity of the projection last written into the visible slot (D025). */
+  lastProjection: string | undefined;
+  /** Exact reminder text last written into the visible slot (D025). */
+  lastReminderText: string | undefined;
 }
 
 /**
@@ -147,6 +152,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         layoutIndexDigest: undefined,
         layoutIndexStale: false,
         visitedTargets: new Set(["."]),
+        lastProjection: undefined,
+        lastReminderText: undefined,
         scopeAgent: agent,
         layout: undefined,
         idleTimer: undefined,
@@ -269,6 +276,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         layoutIndexDigest: undefined,
         layoutIndexStale: false,
         visitedTargets: new Set(["."]),
+        lastProjection: undefined,
+        lastReminderText: undefined,
         scopeAgent: undefined,
         layout: undefined,
         idleTimer: undefined,
@@ -336,12 +345,19 @@ export function apply(ctx: Context, config: Config = {}): void {
     return first?.type === "text" ? first.text : undefined;
   };
 
-  /** Reconcile against the visible slot, including after host compaction (D022). */
+  /**
+   * Reconcile against the visible slot, including after host compaction (D022).
+   * D025: the slot is rewritten only when the projection identity changed or the
+   * visible text is no longer what this adapter last wrote, so a target reorder
+   * alone keeps the reminder and the cached request prefix.
+   */
   const reconcileReminder = (
     session: Session,
+    state: SessionState,
     decision: Extract<PreStepDecision, { kind: "enter" }>,
     messages: UserMessage[],
     message: UserMessage,
+    identity: string,
   ): PreStepDecision => {
     const [slot, ...duplicates] = conventionSlots(session);
     for (const duplicate of duplicates) {
@@ -354,15 +370,24 @@ export function apply(ctx: Context, config: Config = {}): void {
       });
     }
     if (slot !== undefined) {
-      if (slot.text !== reminderTextOf(message)) {
-        session.append("user/message", message, {
-          surfaceOp: replaceSurfaceOp(slot.seq),
-          sourceEventSeqs: [slot.seq],
-        });
+      const text = reminderTextOf(message);
+      if (identity !== state.lastProjection || slot.text !== state.lastReminderText) {
+        if (slot.text !== text) {
+          session.append("user/message", message, {
+            surfaceOp: replaceSurfaceOp(slot.seq),
+            sourceEventSeqs: [slot.seq],
+          });
+        }
+        state.lastProjection = identity;
+        state.lastReminderText = text;
       }
       return decision;
     }
-    if (message.content.length === 0) return decision;
+    if (message.content.length === 0) {
+      state.lastProjection = identity;
+      state.lastReminderText = undefined;
+      return decision;
+    }
 
     // New slots follow the last claimed message. Some host lines re-wrap
     // claimed messages, so the end of the decision is the safe fallback.
@@ -370,6 +395,8 @@ export function apply(ctx: Context, config: Config = {}): void {
     const insertAt = lastClaimedIndex >= 0
       ? lastClaimedIndex + 1
       : decision.messages.length;
+    state.lastProjection = identity;
+    state.lastReminderText = reminderTextOf(message);
     return {
       ...decision,
       messages: decision.messages.toSpliced(insertAt, 0, message),
@@ -419,10 +446,10 @@ export function apply(ctx: Context, config: Config = {}): void {
     const cwd = agent.session.header.cwd ?? process.cwd();
     const client = state.client;
     const unavailable = (failure: BridgeClientError): PreStepDecision =>
-      reconcileReminder(agent.session, decision, messages, createUserMessage({
+      reconcileReminder(agent.session, state, decision, messages, createUserMessage({
         content: [{ type: "text", text: `.norm conventions unavailable [${failure.code}].` }],
         source: pluginReminderSource(SOURCE_KIND, "notice", ".norm conventions unavailable"),
-      }));
+      }), "unavailable:" + failure.code);
     if (client === undefined || client.getStatus().state !== "ready") {
       return unavailable(state.failure ?? new BridgeClientError(
         "dsh-norm-spec/client/context-unavailable",
@@ -455,7 +482,14 @@ export function apply(ctx: Context, config: Config = {}): void {
         content: [{ type: "text", text: renderMultiSystemReminder(context) }],
         source: pluginReminderSource(PLUGIN_NAME, "instructions"),
       });
-    return reconcileReminder(agent.session, decision, messages, message);
+    return reconcileReminder(
+      agent.session,
+      state,
+      decision,
+      messages,
+      message,
+      context.prompt === null ? "empty" : projectionIdentity(context),
+    );
   };
 
   const validateAfterTool = async (

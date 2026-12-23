@@ -5,6 +5,17 @@ preparation.
 
 ## [Unreleased]
 
+### Changed
+
+- Convention reminders are replaced only when the projection identity — the
+  target set, the convention paths per target and the declaration content —
+  changes (D025). A target reorder alone, for example from parallel tool
+  completion order or a shared convention moving between full and reference
+  rendering, keeps the visible reminder, so it no longer starts a new request
+  series or breaks the cached prefix. Scopes are still requested most recent
+  first; the canonical depth-then-path order waits for the family SDK header
+  decision (norm-adapter-sdk D003).
+
 ## [0.3.0-rc.1] - 2026-12-04
 
 ### Changed

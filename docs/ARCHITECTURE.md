@@ -38,7 +38,10 @@ Injection follows the DSH `agent-instructions` idiom. The adapter keeps
 one durable user-role `<system-reminder>` in the session surface, with a
 typed source and most-specific-first ordering. D022 reconciles that slot
 against fresh collection and the visible surface at each entering step.
-An identical visible reminder is reused. Empty collection retires the
+The slot is rewritten only when the projection identity changes — the target
+set, the convention paths per target and the declaration content (D025) — so
+a target reorder alone keeps the visible reminder and the cached prefix.
+Empty collection retires the
 previous reminder with a contentless notice. A collection failure uses
 an unavailable notice with the error code. Each replacement cites the
 shadowed event, so the original remains in the session log.

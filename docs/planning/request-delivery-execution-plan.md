@@ -241,15 +241,24 @@ first, then the adapters' deliberate pin bumps.
 
 ### WP2 — Deterministic projection (1–2 days; depends on WP1)
 
-- [ ] Order targets by depth then path; make `tools/result` completion
-      order irrelevant; emit only on a declaration-set or target-set
-      change.
-- [ ] Suppress the shared-reference drift so that equal declarations render
-      identically regardless of order (adapter-side, or SDK D003 if needed).
-- [ ] Tests: reordered equal scopes, parallel completions, unchanged steps,
-      and the D022 reconciliation cases stay green.
+- [x] Make `tools/result` completion order irrelevant and emit only on a
+      declaration-set or target-set change: the slot is rewritten only when
+      the order-insensitive projection identity changes (or the visible text
+      is no longer what the adapter wrote). (Done 2026-12-24.)
+- [ ] Order targets by depth then path. Deferred: the SDK header states
+      "ordered most recent first", so the adapter still requests scopes in
+      recency order; the canonical order lands with norm-adapter-sdk D003
+      (header prose) and the deliberate pin bump.
+- [x] Suppress the shared-reference drift so that equal declarations render
+      identically regardless of order. (Done adapter-side: the identity
+      ignores which scope renders a shared convention in full.)
+- [x] Tests: reordered equal scopes, parallel completions, unchanged steps,
+      and the D022 reconciliation cases stay green. (Done: identity unit
+      tests, a reorder lifecycle test through `tools/result`, the D022
+      cases, and the fixture below.)
 - Gate G2: in the recorded fixture, reordered equal scopes and parallel
       completions produce zero replacement events and zero series headers.
+      (Met 2026-12-24 on both routes; see the evidence log.)
 
 ### WP3 — Prefix-stable delivery (3–5 days; depends on WP2)
 
@@ -382,3 +391,9 @@ demonstrated shared need, and Codex keeps its receipt-bound preview.
   three in the switch; the switch's replacement lands in the request after
   the final read's tool result, which is the first-write timing gap in
   miniature. Traces are synthetic and stay under `.local-runtime/`.
+- 2026-12-24 (D025 gate): with the projection-identity gate, the switch arm
+  no longer replaces the reminder. Native route: control 48,964 / 51,464
+  bytes, switch 48,943 / 48,944 (100.00%); pi-ai route: control 51,615 /
+  54,080, switch 51,594 / 51,615 (100.00%); replacements 2 / 2 and series
+  headers 2 / 2 in both arms. The earlier one-byte replacement at the third
+  request was a shared-convention full/reference drift and is gone as well.
