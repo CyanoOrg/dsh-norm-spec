@@ -94,6 +94,14 @@ for distinct normalized targets (D023); the upstream pin moves to norm-spec
 `v0.2.0-rc.1`. Stable `0.3.0` follows the RC soak; `0.2.5` remains the
 published stable line meanwhile.
 
+## 0.4 — Prefix-stable convention delivery (planned)
+
+Goal: stop convention delivery from invalidating the cached request prefix
+on target changes while keeping D022 retirement and the D023 batch path.
+Decisions D024–D027 are drafts in the plan until the maintainer accepts
+WP0; the host window extension amends D021.
+[Execution plan](docs/planning/request-delivery-execution-plan.md)
+
 ## Beyond
 
 - Candidate lifecycle work: reproduce the prefix/first-write evidence,

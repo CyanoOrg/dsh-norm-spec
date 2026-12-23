@@ -20,6 +20,15 @@
   publication is the downstream pre-release norm-spec's stable `v0.2.0`
   criterion asks for.
   [GitHub Pre-release](https://github.com/CyanoOrg/dsh-norm-spec/releases/tag/v0.3.0-rc.1)
+- The 2026-12-23 read-only analysis of the local DSH session store (3,292
+  sessions, 162,400 responses, one model route) attributes 1.01B of 2.17B
+  uncached input tokens to the response after a reminder replacement;
+  79.8% of the 12,518 replacements changed no rule text, only the target
+  set or its order. The maintainer disabled `0.2.4` in the web profile
+  pending this work. The execution plan sequences deterministic projection,
+  prefix-stable tail delivery, scope lifecycle, the host window and the
+  `0.4.0` release behind draft decisions D024–D027.
+  [Request delivery execution plan](request-delivery-execution-plan.md)
 - The 2026-12-09 handoff probe used the published `0.3.0-rc.1` on DSH
   `0.2.2-rc.5`. Explicit collection delivered B's rules before its first
   write. A remained active in the automatic reminder. Removing A later
