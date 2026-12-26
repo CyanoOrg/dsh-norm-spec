@@ -2,6 +2,16 @@
 
 ## Resume here
 
+- 2026-12-26 — the maintainer's host runs DSH `0.3.0-rc.4`. rc.4 and rc.5
+  are byte-identical on every consumed package, the prefix fixture passes
+  on the rc.4 composition with the rc.5 numbers, `main` typechecks and
+  passes 60/60 unit tests against `0.4.0-alpha.1`, and the three pre-D024
+  single-slot suites fail until they select `delivery: "slot"`. The
+  [host 0.3.0 adoption plan](host-0.3.0-adoption-plan.md) sequences D028
+  (window through `0.3.x` declared as `engines.dsh`), the gap
+  verifications, the `host-next` lane and the `0.4.0-rc.1` re-cut; D028
+  awaits the maintainer's decision. Publication of `0.4.0-rc.1` remains
+  the maintainer's checkpoint.
 - `0.4.0-rc.1` is prepared on `chore/promote-0.4.0-rc.1` (2026-12-24) as a
   first cut stacked on #46 (D025), #47 (D024), #48 (D026), #49 (D027) and #50
   (WP4 proposals): it must not be fast-forwarded to `main` or retargeted to
