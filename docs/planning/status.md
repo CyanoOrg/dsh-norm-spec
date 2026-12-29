@@ -2,6 +2,17 @@
 
 ## Resume here
 
+- 2026-12-29 — upstream published no `0.3.0` stable and moved npm
+  `latest` to `0.4.0-rc.1`; the host-upgrade trigger moves with it. The
+  adapter is type- and unit-clean on host `0.4.0-rc.1` (cordis 4.3.0;
+  60/60 unit tests), and with a widened window the real-host prefix
+  fixture matches the rc.4 run byte-for-byte on the native route (openai
+  drifts ~0.6% in request-skeleton bytes only). Admission has two
+  surfaces (bundle rows and patch rows; the repo root manifest is itself
+  a surface), so D028 widens all of them and names the newest verified
+  host build `0.4.0-rc.1`. The
+  [host adoption plan](host-0.3.0-adoption-plan.md) is revised
+  accordingly; D028 awaits the maintainer's decision.
 - 2026-12-26 — the maintainer's host runs DSH `0.3.0-rc.4`. rc.4 and rc.5
   are byte-identical on every consumed package, the prefix fixture passes
   on the rc.4 composition with the rc.5 numbers, `main` typechecks and
